@@ -43,6 +43,9 @@ public class ApplicationDbContext : DbContext
     // =====================================================
 
     public DbSet<Kpi> KPIs => Set<Kpi>();
+    
+    public DbSet<KpiSujetoMedicion> KPIsSujetosMedicion =>
+    Set<KpiSujetoMedicion>();
     public DbSet<KpiAsignacion> KPIsAsignaciones =>
         Set<KpiAsignacion>();
 
@@ -424,7 +427,89 @@ public class ApplicationDbContext : DbContext
 
 
         // =================================================
-        // ASIGNACIONES KPI
+        // SUJETOS DE MEDICIÓN DEL KPI
+        // =================================================
+
+        modelBuilder.Entity<KpiSujetoMedicion>(entity =>
+        {
+            entity.ToTable(
+                "KPIsSujetosMedicion",
+                table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_KPIsSujetosMedicion_Tipo",
+                        """
+                        (
+                            ([TipoSujeto] = 'Area'
+                            AND [UsuarioId] IS NULL)
+                            OR
+                            ([TipoSujeto] = 'Usuario'
+                            AND [UsuarioId] IS NOT NULL)
+                        )
+                        """
+                    );
+
+                    table.HasCheckConstraint(
+                        "CK_KPIsSujetosMedicion_Vigencia",
+                        """
+                        [VigenciaHasta] IS NULL
+                        OR [VigenciaHasta] >= [VigenciaDesde]
+                        """
+                    );
+                });
+
+            entity.HasKey(x =>
+                x.KpiSujetoMedicionId);
+
+            entity.Property(x => x.TipoSujeto)
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsRequired();
+
+            entity.Property(x => x.UsuarioCreacion)
+                .HasMaxLength(150);
+
+            entity.Property(x => x.UsuarioModificacion)
+                .HasMaxLength(150);
+
+            entity.Property(x => x.RowVersion)
+                .IsRowVersion();
+
+            entity.HasIndex(x => new
+            {
+                x.KpiId,
+                x.TipoSujeto,
+                x.AreaId,
+                x.UsuarioId,
+                x.VigenciaDesde
+            })
+            .IsUnique();
+
+            entity.HasIndex(x => new
+            {
+                x.KpiId,
+                x.Activo
+            });
+
+            entity.HasOne(x => x.Kpi)
+                .WithMany()
+                .HasForeignKey(x => x.KpiId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.Area)
+                .WithMany()
+                .HasForeignKey(x => x.AreaId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.Usuario)
+                .WithMany()
+                .HasForeignKey(x => x.UsuarioId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+
+        // =================================================
+        // ASIGNACIONES DEL SUJETO KPI
         // =================================================
 
         modelBuilder.Entity<KpiAsignacion>(entity =>
@@ -442,24 +527,31 @@ public class ApplicationDbContext : DbContext
                     );
                 });
 
-            entity.HasKey(x => x.KpiAsignacionId);
+            entity.HasKey(x =>
+                x.KpiAsignacionId);
 
             entity.Property(x => x.TipoAsignacion)
                 .HasConversion<string>()
-                .HasMaxLength(20);
+                .HasMaxLength(20)
+                .IsRequired();
+
+            entity.Property(x => x.UsuarioCreacion)
+                .HasMaxLength(150);
 
             entity.HasIndex(x => new
             {
-                x.KpiId,
+                x.KpiSujetoMedicionId,
                 x.UsuarioId,
                 x.TipoAsignacion,
                 x.VigenciaDesde
             })
             .IsUnique();
 
-            entity.HasOne(x => x.Kpi)
+            entity.HasOne(x =>
+                    x.KpiSujetoMedicion)
                 .WithMany()
-                .HasForeignKey(x => x.KpiId)
+                .HasForeignKey(x =>
+                    x.KpiSujetoMedicionId)
                 .OnDelete(DeleteBehavior.NoAction);
 
             entity.HasOne(x => x.Usuario)
@@ -753,17 +845,19 @@ public class ApplicationDbContext : DbContext
             // oficial por período.
             entity.HasIndex(x => new
             {
-                x.KpiId,
+                x.KpiSujetoMedicionId,
                 x.PeriodoId
             })
             .IsUnique();
 
             entity.HasIndex(x => x.Estado);
 
-            entity.HasOne(x => x.Kpi)
-                .WithMany()
-                .HasForeignKey(x => x.KpiId)
-                .OnDelete(DeleteBehavior.NoAction);
+            entity.HasOne(x =>
+                x.KpiSujetoMedicion)
+            .WithMany()
+            .HasForeignKey(x =>
+                x.KpiSujetoMedicionId)
+            .OnDelete(DeleteBehavior.NoAction);
 
             entity.HasOne(x => x.Periodo)
                 .WithMany()

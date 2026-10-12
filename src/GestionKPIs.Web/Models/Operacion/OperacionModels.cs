@@ -33,7 +33,7 @@ public class EvaluacionKpi
 {
     public int EvaluacionKpiId { get; set; }
 
-    public int KpiId { get; set; }
+    public int KpiSujetoMedicionId { get; set; }
     public int PeriodoId { get; set; }
 
     // Guarda exactamente el método utilizado
@@ -73,8 +73,7 @@ public class EvaluacionKpi
     public byte[] RowVersion { get; set; }
         = Array.Empty<byte>();
 
-
-    public Kpi Kpi { get; set; } = null!;
+    public KpiSujetoMedicion KpiSujetoMedicion { get; set; } = null!;
     public Periodo Periodo { get; set; } = null!;
     public KpiMetodo KpiMetodo { get; set; } = null!;
     public KpiMeta? KpiMeta { get; set; }

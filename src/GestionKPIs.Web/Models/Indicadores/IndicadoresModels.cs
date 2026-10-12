@@ -39,12 +39,53 @@ public class Kpi
     public Area Area { get; set; } = null!;
 }
 
+public class KpiSujetoMedicion
+{
+    public int KpiSujetoMedicionId { get; set; }
+
+    public int KpiId { get; set; }
+
+    public TipoSujetoMedicion TipoSujeto { get; set; }
+
+    // Se conserva el área del sujeto para mantener
+    // correctamente el contexto organizacional histórico.
+    public int AreaId { get; set; }
+
+    // Solo tendrá valor cuando TipoSujeto = Usuario.
+    public int? UsuarioId { get; set; }
+
+    public DateOnly VigenciaDesde { get; set; }
+
+    public DateOnly? VigenciaHasta { get; set; }
+
+    public bool Activo { get; set; } = true;
+
+    public DateTimeOffset FechaCreacion { get; set; }
+        = DateTimeOffset.UtcNow;
+
+    public string? UsuarioCreacion { get; set; }
+
+    public DateTimeOffset? FechaModificacion { get; set; }
+
+    public string? UsuarioModificacion { get; set; }
+
+    public byte[] RowVersion { get; set; }
+        = Array.Empty<byte>();
+
+
+    public Kpi Kpi { get; set; } = null!;
+
+    public Area Area { get; set; } = null!;
+
+    public Usuario? Usuario { get; set; }
+}
 
 public class KpiAsignacion
 {
     public int KpiAsignacionId { get; set; }
 
-    public int KpiId { get; set; }
+    public int KpiSujetoMedicionId { get; set; }
+
     public int UsuarioId { get; set; }
 
     public TipoAsignacionKpi TipoAsignacion { get; set; }
@@ -52,6 +93,7 @@ public class KpiAsignacion
     public bool EsPrincipal { get; set; }
 
     public DateOnly VigenciaDesde { get; set; }
+
     public DateOnly? VigenciaHasta { get; set; }
 
     public bool Activo { get; set; } = true;
@@ -62,10 +104,11 @@ public class KpiAsignacion
     public string? UsuarioCreacion { get; set; }
 
 
-    public Kpi Kpi { get; set; } = null!;
+    public KpiSujetoMedicion KpiSujetoMedicion
+        { get; set; } = null!;
+
     public Usuario Usuario { get; set; } = null!;
 }
-
 
 public class KpiMetodo
 {

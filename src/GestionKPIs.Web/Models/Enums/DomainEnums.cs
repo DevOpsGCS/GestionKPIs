@@ -12,6 +12,12 @@ public enum TipoAsignacionKpi
     Revisor = 2
 }
 
+public enum TipoSujetoMedicion
+{
+    Area = 1,
+    Usuario = 2
+}
+
 public enum TipoMetodoKpi
 {
     Encuesta = 1,
