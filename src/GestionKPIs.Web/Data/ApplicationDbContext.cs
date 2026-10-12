@@ -1,0 +1,1030 @@
+using GestionKPIs.Web.Models.Auditoria;
+using GestionKPIs.Web.Models.Documental;
+using GestionKPIs.Web.Models.Enums;
+using GestionKPIs.Web.Models.Indicadores;
+using GestionKPIs.Web.Models.Operacion;
+using GestionKPIs.Web.Models.Organizacion;
+using GestionKPIs.Web.Models.Seguridad;
+using Microsoft.EntityFrameworkCore;
+
+namespace GestionKPIs.Web.Data;
+
+public class ApplicationDbContext : DbContext
+{
+    public ApplicationDbContext(
+        DbContextOptions<ApplicationDbContext> options)
+        : base(options)
+    {
+    }
+
+
+    // =====================================================
+    // ORGANIZACIÓN
+    // =====================================================
+
+    public DbSet<Gerencia> Gerencias => Set<Gerencia>();
+    public DbSet<Area> Areas => Set<Area>();
+
+
+    // =====================================================
+    // SEGURIDAD
+    // =====================================================
+
+    public DbSet<Rol> Roles => Set<Rol>();
+    public DbSet<Permiso> Permisos => Set<Permiso>();
+    public DbSet<RolPermiso> RolesPermisos => Set<RolPermiso>();
+    public DbSet<Usuario> Usuarios => Set<Usuario>();
+    public DbSet<UsuarioAlcance> UsuariosAlcances =>
+        Set<UsuarioAlcance>();
+
+
+    // =====================================================
+    // KPI
+    // =====================================================
+
+    public DbSet<Kpi> KPIs => Set<Kpi>();
+    public DbSet<KpiAsignacion> KPIsAsignaciones =>
+        Set<KpiAsignacion>();
+
+    public DbSet<KpiMetodo> KPIsMetodos =>
+        Set<KpiMetodo>();
+
+    public DbSet<EncuestaPregunta> EncuestaPreguntas =>
+        Set<EncuestaPregunta>();
+
+    public DbSet<FormulaVariable> FormulaVariables =>
+        Set<FormulaVariable>();
+
+    public DbSet<KpiMeta> KPIsMetas =>
+        Set<KpiMeta>();
+
+
+    // =====================================================
+    // OPERACIÓN
+    // =====================================================
+
+    public DbSet<Periodo> Periodos =>
+        Set<Periodo>();
+
+    public DbSet<EvaluacionKpi> EvaluacionesKPIs =>
+        Set<EvaluacionKpi>();
+
+    public DbSet<EncuestaRespuesta> EncuestaRespuestas =>
+        Set<EncuestaRespuesta>();
+
+    public DbSet<FormulaValor> FormulaValores =>
+        Set<FormulaValor>();
+
+    public DbSet<Revision> Revisiones =>
+        Set<Revision>();
+
+
+    // =====================================================
+    // DOCUMENTAL
+    // =====================================================
+
+    public DbSet<Evidencia> Evidencias =>
+        Set<Evidencia>();
+
+
+    // =====================================================
+    // AUDITORÍA
+    // =====================================================
+
+    public DbSet<AuditoriaEvento> AuditoriaEventos =>
+        Set<AuditoriaEvento>();
+
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        // Todo nuestro modelo estará bajo:
+        // GestionKPIs.kpi
+        modelBuilder.HasDefaultSchema("kpi");
+
+
+        // =================================================
+        // GERENCIAS
+        // =================================================
+
+        modelBuilder.Entity<Gerencia>(entity =>
+        {
+            entity.ToTable("Gerencias");
+
+            entity.HasKey(x => x.GerenciaId);
+
+            entity.Property(x => x.Codigo)
+                .HasMaxLength(30)
+                .IsRequired();
+
+            entity.Property(x => x.Nombre)
+                .HasMaxLength(150)
+                .IsRequired();
+
+            entity.Property(x => x.Descripcion)
+                .HasMaxLength(500);
+
+            entity.Property(x => x.UsuarioCreacion)
+                .HasMaxLength(150);
+
+            entity.Property(x => x.UsuarioModificacion)
+                .HasMaxLength(150);
+
+            entity.Property(x => x.RowVersion)
+                .IsRowVersion();
+
+            entity.HasIndex(x => x.Codigo)
+                .IsUnique();
+        });
+
+
+        // =================================================
+        // ÁREAS
+        // =================================================
+
+        modelBuilder.Entity<Area>(entity =>
+        {
+            entity.ToTable("Areas");
+
+            entity.HasKey(x => x.AreaId);
+
+            entity.Property(x => x.Codigo)
+                .HasMaxLength(30)
+                .IsRequired();
+
+            entity.Property(x => x.Nombre)
+                .HasMaxLength(150)
+                .IsRequired();
+
+            entity.Property(x => x.Descripcion)
+                .HasMaxLength(500);
+
+            entity.Property(x => x.RowVersion)
+                .IsRowVersion();
+
+            entity.HasIndex(x => new
+            {
+                x.GerenciaId,
+                x.Codigo
+            })
+            .IsUnique();
+
+            entity.HasOne(x => x.Gerencia)
+                .WithMany()
+                .HasForeignKey(x => x.GerenciaId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+
+        // =================================================
+        // ROLES
+        // =================================================
+
+        modelBuilder.Entity<Rol>(entity =>
+        {
+            entity.ToTable("Roles");
+
+            entity.HasKey(x => x.RolId);
+
+            entity.Property(x => x.Codigo)
+                .HasMaxLength(50)
+                .IsRequired();
+
+            entity.Property(x => x.Nombre)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            entity.Property(x => x.Descripcion)
+                .HasMaxLength(500);
+
+            entity.Property(x => x.RowVersion)
+                .IsRowVersion();
+
+            entity.HasIndex(x => x.Codigo)
+                .IsUnique();
+        });
+
+
+        // =================================================
+        // PERMISOS
+        // =================================================
+
+        modelBuilder.Entity<Permiso>(entity =>
+        {
+            entity.ToTable("Permisos");
+
+            entity.HasKey(x => x.PermisoId);
+
+            entity.Property(x => x.Codigo)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            entity.Property(x => x.Modulo)
+                .HasMaxLength(50)
+                .IsRequired();
+
+            entity.Property(x => x.Nombre)
+                .HasMaxLength(150)
+                .IsRequired();
+
+            entity.Property(x => x.Descripcion)
+                .HasMaxLength(500);
+
+            entity.Property(x => x.RowVersion)
+                .IsRowVersion();
+
+            entity.HasIndex(x => x.Codigo)
+                .IsUnique();
+        });
+
+
+        // =================================================
+        // ROL - PERMISO
+        // =================================================
+
+        modelBuilder.Entity<RolPermiso>(entity =>
+        {
+            entity.ToTable("RolesPermisos");
+
+            entity.HasKey(x => x.RolPermisoId);
+
+            entity.HasIndex(x => new
+            {
+                x.RolId,
+                x.PermisoId
+            })
+            .IsUnique();
+
+            entity.HasOne(x => x.Rol)
+                .WithMany()
+                .HasForeignKey(x => x.RolId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.Permiso)
+                .WithMany()
+                .HasForeignKey(x => x.PermisoId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+
+        // =================================================
+        // USUARIOS
+        // =================================================
+
+        modelBuilder.Entity<Usuario>(entity =>
+        {
+            entity.ToTable("Usuarios");
+
+            entity.HasKey(x => x.UsuarioId);
+
+            entity.Property(x => x.EntraObjectId)
+                .HasMaxLength(100);
+
+            entity.Property(x => x.Correo)
+                .HasMaxLength(256)
+                .IsRequired();
+
+            entity.Property(x => x.Nombre)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            entity.Property(x => x.RowVersion)
+                .IsRowVersion();
+
+            entity.HasIndex(x => x.Correo)
+                .IsUnique();
+
+            entity.HasIndex(x => x.EntraObjectId)
+                .IsUnique()
+                .HasFilter("[EntraObjectId] IS NOT NULL");
+
+            entity.HasOne(x => x.Rol)
+                .WithMany()
+                .HasForeignKey(x => x.RolId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.Area)
+                .WithMany()
+                .HasForeignKey(x => x.AreaId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+
+        // =================================================
+        // ALCANCES
+        // =================================================
+
+        modelBuilder.Entity<UsuarioAlcance>(entity =>
+        {
+            entity.ToTable(
+                "UsuariosAlcances",
+                table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_UsuariosAlcances_Nivel",
+                        """
+                        (
+                            ([Nivel] = 'Gerencia'
+                             AND [AreaId] IS NULL)
+                            OR
+                            ([Nivel] = 'Area'
+                             AND [AreaId] IS NOT NULL)
+                        )
+                        """
+                    );
+                });
+
+            entity.HasKey(x => x.UsuarioAlcanceId);
+
+            entity.Property(x => x.Nivel)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            entity.HasIndex(x => new
+            {
+                x.UsuarioId,
+                x.Nivel,
+                x.GerenciaId,
+                x.AreaId
+            })
+            .IsUnique();
+
+            entity.HasOne(x => x.Usuario)
+                .WithMany()
+                .HasForeignKey(x => x.UsuarioId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.Gerencia)
+                .WithMany()
+                .HasForeignKey(x => x.GerenciaId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.Area)
+                .WithMany()
+                .HasForeignKey(x => x.AreaId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+
+        // =================================================
+        // KPI
+        // =================================================
+
+        modelBuilder.Entity<Kpi>(entity =>
+        {
+            entity.ToTable(
+                "KPIs",
+                table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_KPIs_Evidencia",
+                        """
+                        [RequiereEvidencia] = 0
+                        OR [PermiteEvidencia] = 1
+                        """
+                    );
+                });
+
+            entity.HasKey(x => x.KpiId);
+
+            entity.Property(x => x.Codigo)
+                .HasMaxLength(50)
+                .IsRequired();
+
+            entity.Property(x => x.Nombre)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            entity.Property(x => x.Descripcion)
+                .HasMaxLength(1000);
+
+            entity.Property(x => x.InstruccionesCaptura)
+                .HasMaxLength(2000);
+
+            entity.Property(x => x.Periodicidad)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            entity.Property(x => x.RowVersion)
+                .IsRowVersion();
+
+            entity.HasIndex(x => new
+            {
+                x.AreaId,
+                x.Codigo
+            })
+            .IsUnique();
+
+            entity.HasOne(x => x.Area)
+                .WithMany()
+                .HasForeignKey(x => x.AreaId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+
+        // =================================================
+        // ASIGNACIONES KPI
+        // =================================================
+
+        modelBuilder.Entity<KpiAsignacion>(entity =>
+        {
+            entity.ToTable(
+                "KPIsAsignaciones",
+                table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_KPIsAsignaciones_Vigencia",
+                        """
+                        [VigenciaHasta] IS NULL
+                        OR [VigenciaHasta] >= [VigenciaDesde]
+                        """
+                    );
+                });
+
+            entity.HasKey(x => x.KpiAsignacionId);
+
+            entity.Property(x => x.TipoAsignacion)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            entity.HasIndex(x => new
+            {
+                x.KpiId,
+                x.UsuarioId,
+                x.TipoAsignacion,
+                x.VigenciaDesde
+            })
+            .IsUnique();
+
+            entity.HasOne(x => x.Kpi)
+                .WithMany()
+                .HasForeignKey(x => x.KpiId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.Usuario)
+                .WithMany()
+                .HasForeignKey(x => x.UsuarioId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+
+        // =================================================
+        // MÉTODOS KPI
+        // =================================================
+
+        modelBuilder.Entity<KpiMetodo>(entity =>
+        {
+            entity.ToTable(
+                "KPIsMetodos",
+                table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_KPIsMetodos_Vigencia",
+                        """
+                        [VigenciaHasta] IS NULL
+                        OR [VigenciaHasta] >= [VigenciaDesde]
+                        """
+                    );
+
+                    table.HasCheckConstraint(
+                        "CK_KPIsMetodos_Decimales",
+                        "[Decimales] BETWEEN 0 AND 6"
+                    );
+                });
+
+            entity.HasKey(x => x.KpiMetodoId);
+
+            entity.Property(x => x.TipoMetodo)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            entity.Property(x => x.Nombre)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            entity.Property(x => x.Descripcion)
+                .HasMaxLength(1000);
+
+            entity.Property(x => x.FormulaExpresion)
+                .HasMaxLength(2000);
+
+            entity.Property(x => x.EscalaMinima)
+                .HasPrecision(18, 6);
+
+            entity.Property(x => x.EscalaMaxima)
+                .HasPrecision(18, 6);
+
+            entity.Property(x => x.UnidadResultado)
+                .HasMaxLength(50);
+
+            entity.Property(x => x.RowVersion)
+                .IsRowVersion();
+
+            entity.HasIndex(x => new
+            {
+                x.KpiId,
+                x.Version
+            })
+            .IsUnique();
+
+            entity.HasOne(x => x.Kpi)
+                .WithMany()
+                .HasForeignKey(x => x.KpiId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+
+        // =================================================
+        // PREGUNTAS
+        // =================================================
+
+        modelBuilder.Entity<EncuestaPregunta>(entity =>
+        {
+            entity.ToTable(
+                "EncuestaPreguntas",
+                table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_EncuestaPreguntas_Peso",
+                        """
+                        [PesoPct] IS NULL
+                        OR ([PesoPct] >= 0 AND [PesoPct] <= 100)
+                        """
+                    );
+                });
+
+            entity.HasKey(x => x.EncuestaPreguntaId);
+
+            entity.Property(x => x.Pregunta)
+                .HasMaxLength(1000)
+                .IsRequired();
+
+            entity.Property(x => x.PesoPct)
+                .HasPrecision(9, 4);
+
+            entity.HasIndex(x => new
+            {
+                x.KpiMetodoId,
+                x.Orden
+            })
+            .IsUnique();
+
+            entity.HasOne(x => x.KpiMetodo)
+                .WithMany()
+                .HasForeignKey(x => x.KpiMetodoId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+
+        // =================================================
+        // VARIABLES DE FÓRMULA
+        // =================================================
+
+        modelBuilder.Entity<FormulaVariable>(entity =>
+        {
+            entity.ToTable("FormulaVariables");
+
+            entity.HasKey(x => x.FormulaVariableId);
+
+            entity.Property(x => x.Codigo)
+                .HasMaxLength(50)
+                .IsRequired();
+
+            entity.Property(x => x.Nombre)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            entity.Property(x => x.Descripcion)
+                .HasMaxLength(500);
+
+            entity.Property(x => x.TipoDato)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            entity.Property(x => x.ValorMinimo)
+                .HasPrecision(18, 6);
+
+            entity.Property(x => x.ValorMaximo)
+                .HasPrecision(18, 6);
+
+            entity.HasIndex(x => new
+            {
+                x.KpiMetodoId,
+                x.Codigo
+            })
+            .IsUnique();
+
+            entity.HasIndex(x => new
+            {
+                x.KpiMetodoId,
+                x.Orden
+            })
+            .IsUnique();
+
+            entity.HasOne(x => x.KpiMetodo)
+                .WithMany()
+                .HasForeignKey(x => x.KpiMetodoId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+
+        // =================================================
+        // METAS
+        // =================================================
+
+        modelBuilder.Entity<KpiMeta>(entity =>
+        {
+            entity.ToTable(
+                "KPIsMetas",
+                table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_KPIsMetas_Vigencia",
+                        """
+                        [VigenciaHasta] IS NULL
+                        OR [VigenciaHasta] >= [VigenciaDesde]
+                        """
+                    );
+                });
+
+            entity.HasKey(x => x.KpiMetaId);
+
+            entity.Property(x => x.TipoComparacion)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            entity.Property(x => x.ValorObjetivo)
+                .HasPrecision(18, 6);
+
+            entity.Property(x => x.ValorMinimo)
+                .HasPrecision(18, 6);
+
+            entity.Property(x => x.ValorMaximo)
+                .HasPrecision(18, 6);
+
+            entity.Property(x => x.Descripcion)
+                .HasMaxLength(500);
+
+            entity.Property(x => x.RowVersion)
+                .IsRowVersion();
+
+            entity.HasIndex(x => new
+            {
+                x.KpiId,
+                x.Version
+            })
+            .IsUnique();
+
+            entity.HasOne(x => x.Kpi)
+                .WithMany()
+                .HasForeignKey(x => x.KpiId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+
+        // =================================================
+        // PERIODOS
+        // =================================================
+
+        modelBuilder.Entity<Periodo>(entity =>
+        {
+            entity.ToTable(
+                "Periodos",
+                table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_Periodos_Fechas",
+                        "[FechaFin] >= [FechaInicio]"
+                    );
+                });
+
+            entity.HasKey(x => x.PeriodoId);
+
+            entity.Property(x => x.Periodicidad)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            entity.Property(x => x.Estado)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            entity.Property(x => x.Nombre)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            entity.HasIndex(x => new
+            {
+                x.Periodicidad,
+                x.Anio,
+                x.NumeroPeriodo
+            })
+            .IsUnique();
+        });
+
+
+        // =================================================
+        // EVALUACIONES
+        // =================================================
+
+        modelBuilder.Entity<EvaluacionKpi>(entity =>
+        {
+            entity.ToTable("EvaluacionesKPIs");
+
+            entity.HasKey(x => x.EvaluacionKpiId);
+
+            entity.Property(x => x.Estado)
+                .HasConversion<string>()
+                .HasMaxLength(30);
+
+            entity.Property(x => x.ResultadoCalculado)
+                .HasPrecision(18, 6);
+
+            entity.Property(x => x.PorcentajeCumplimiento)
+                .HasPrecision(18, 6);
+
+            entity.Property(x => x.ComentarioResponsable)
+                .HasMaxLength(2000);
+
+            entity.Property(x => x.RowVersion)
+                .IsRowVersion();
+
+            // Un KPI solamente puede tener una evaluación
+            // oficial por período.
+            entity.HasIndex(x => new
+            {
+                x.KpiId,
+                x.PeriodoId
+            })
+            .IsUnique();
+
+            entity.HasIndex(x => x.Estado);
+
+            entity.HasOne(x => x.Kpi)
+                .WithMany()
+                .HasForeignKey(x => x.KpiId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.Periodo)
+                .WithMany()
+                .HasForeignKey(x => x.PeriodoId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.KpiMetodo)
+                .WithMany()
+                .HasForeignKey(x => x.KpiMetodoId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.KpiMeta)
+                .WithMany()
+                .HasForeignKey(x => x.KpiMetaId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.ResponsableUsuario)
+                .WithMany()
+                .HasForeignKey(x => x.ResponsableUsuarioId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.EnviadoPorUsuario)
+                .WithMany()
+                .HasForeignKey(x => x.EnviadoPorUsuarioId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.AprobadoPorUsuario)
+                .WithMany()
+                .HasForeignKey(x => x.AprobadoPorUsuarioId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+
+        // =================================================
+        // RESPUESTAS ENCUESTA
+        // =================================================
+
+        modelBuilder.Entity<EncuestaRespuesta>(entity =>
+        {
+            entity.ToTable("EncuestaRespuestas");
+
+            entity.HasKey(x => x.EncuestaRespuestaId);
+
+            entity.Property(x => x.ValorRespuesta)
+                .HasPrecision(18, 6);
+
+            entity.Property(x => x.PorcentajePregunta)
+                .HasPrecision(18, 6);
+
+            entity.Property(x => x.PesoPctAplicado)
+                .HasPrecision(9, 4);
+
+            entity.Property(x => x.AportePonderado)
+                .HasPrecision(18, 6);
+
+            entity.HasIndex(x => new
+            {
+                x.EvaluacionKpiId,
+                x.EncuestaPreguntaId
+            })
+            .IsUnique();
+
+            entity.HasOne(x => x.EvaluacionKpi)
+                .WithMany()
+                .HasForeignKey(x => x.EvaluacionKpiId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.EncuestaPregunta)
+                .WithMany()
+                .HasForeignKey(x => x.EncuestaPreguntaId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.UsuarioRegistro)
+                .WithMany()
+                .HasForeignKey(x => x.UsuarioRegistroId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+
+        // =================================================
+        // VALORES DE FÓRMULA
+        // =================================================
+
+        modelBuilder.Entity<FormulaValor>(entity =>
+        {
+            entity.ToTable("FormulaValores");
+
+            entity.HasKey(x => x.FormulaValorId);
+
+            entity.Property(x => x.ValorNumero)
+                .HasPrecision(18, 6);
+
+            entity.HasIndex(x => new
+            {
+                x.EvaluacionKpiId,
+                x.FormulaVariableId
+            })
+            .IsUnique();
+
+            entity.HasOne(x => x.EvaluacionKpi)
+                .WithMany()
+                .HasForeignKey(x => x.EvaluacionKpiId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.FormulaVariable)
+                .WithMany()
+                .HasForeignKey(x => x.FormulaVariableId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.UsuarioRegistro)
+                .WithMany()
+                .HasForeignKey(x => x.UsuarioRegistroId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+
+        // =================================================
+        // REVISIONES
+        // =================================================
+
+        modelBuilder.Entity<Revision>(entity =>
+        {
+            entity.ToTable("Revisiones");
+
+            entity.HasKey(x => x.RevisionId);
+
+            entity.Property(x => x.Accion)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            entity.Property(x => x.EstadoAnterior)
+                .HasConversion<string>()
+                .HasMaxLength(30);
+
+            entity.Property(x => x.EstadoNuevo)
+                .HasConversion<string>()
+                .HasMaxLength(30);
+
+            entity.Property(x => x.Comentario)
+                .HasMaxLength(2000);
+
+            entity.HasIndex(x => new
+            {
+                x.EvaluacionKpiId,
+                x.CicloRevision
+            });
+
+            entity.HasOne(x => x.EvaluacionKpi)
+                .WithMany()
+                .HasForeignKey(x => x.EvaluacionKpiId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.RevisorUsuario)
+                .WithMany()
+                .HasForeignKey(x => x.RevisorUsuarioId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+
+        // =================================================
+        // EVIDENCIAS
+        // =================================================
+
+        modelBuilder.Entity<Evidencia>(entity =>
+        {
+            entity.ToTable("Evidencias");
+
+            entity.HasKey(x => x.EvidenciaId);
+
+            entity.Property(x => x.NombreArchivo)
+                .HasMaxLength(255)
+                .IsRequired();
+
+            entity.Property(x => x.Descripcion)
+                .HasMaxLength(1000);
+
+            entity.Property(x => x.MimeType)
+                .HasMaxLength(150);
+
+            entity.Property(x => x.SharePointSiteId)
+                .HasMaxLength(500);
+
+            entity.Property(x => x.SharePointDriveId)
+                .HasMaxLength(500);
+
+            entity.Property(x => x.SharePointItemId)
+                .HasMaxLength(500);
+
+            entity.Property(x => x.SharePointWebUrl)
+                .HasMaxLength(2000);
+
+            entity.Property(x => x.HashSha256)
+                .HasMaxLength(64);
+
+            entity.HasIndex(x => x.EvaluacionKpiId);
+
+            entity.HasOne(x => x.EvaluacionKpi)
+                .WithMany()
+                .HasForeignKey(x => x.EvaluacionKpiId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.UsuarioCarga)
+                .WithMany()
+                .HasForeignKey(x => x.UsuarioCargaId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.UsuarioInactivacion)
+                .WithMany()
+                .HasForeignKey(x => x.UsuarioInactivacionId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+
+        // =================================================
+        // AUDITORÍA
+        // =================================================
+
+        modelBuilder.Entity<AuditoriaEvento>(entity =>
+        {
+            entity.ToTable("AuditoriaEventos");
+
+            entity.HasKey(x => x.AuditoriaEventoId);
+
+            entity.Property(x => x.Modulo)
+                .HasMaxLength(50);
+
+            entity.Property(x => x.Accion)
+                .HasMaxLength(100);
+
+            entity.Property(x => x.Entidad)
+                .HasMaxLength(100);
+
+            entity.Property(x => x.EntidadId)
+                .HasMaxLength(100);
+
+            entity.Property(x => x.DatosAnteriores)
+                .HasColumnType("nvarchar(max)");
+
+            entity.Property(x => x.DatosNuevos)
+                .HasColumnType("nvarchar(max)");
+
+            entity.Property(x => x.Detalle)
+                .HasColumnType("nvarchar(max)");
+
+            entity.Property(x => x.Origen)
+                .HasMaxLength(50);
+
+            entity.HasIndex(x => x.FechaEvento);
+
+            entity.HasIndex(x => x.UsuarioId);
+
+            entity.HasIndex(x => new
+            {
+                x.Entidad,
+                x.EntidadId
+            });
+
+            entity.HasOne(x => x.Usuario)
+                .WithMany()
+                .HasForeignKey(x => x.UsuarioId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+    }
+}
