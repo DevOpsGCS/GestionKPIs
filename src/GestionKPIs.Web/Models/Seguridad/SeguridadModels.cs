@@ -83,7 +83,9 @@ public class Usuario
     public int RolId { get; set; }
 
     // El Área determina automáticamente la Gerencia principal.
-    public int AreaId { get; set; }
+    public int GerenciaId { get; set; }
+
+    public int? AreaId { get; set; }
 
     public bool Activo { get; set; } = true;
 
@@ -100,9 +102,10 @@ public class Usuario
     public byte[] RowVersion { get; set; }
         = Array.Empty<byte>();
 
-
     public Rol Rol { get; set; } = null!;
-    public Area Area { get; set; } = null!;
+    public Gerencia Gerencia { get; set; } = null!;
+
+    public Area? Area { get; set; }
 }
 
 

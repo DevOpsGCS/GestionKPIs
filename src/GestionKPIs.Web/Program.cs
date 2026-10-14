@@ -1,5 +1,6 @@
 using GestionKPIs.Web.Data;
 using Microsoft.EntityFrameworkCore;
+using GestionKPIs.Web.Data.Seed;
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString =
@@ -25,6 +26,17 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
+
+// ======================================================
+// INICIALIZACIÓN DE DATOS BASE
+// ======================================================
+
+using (var scope = app.Services.CreateScope())
+{
+    await DbInitializer.InitializeAsync(
+        scope.ServiceProvider
+    );
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

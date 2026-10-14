@@ -67,3 +67,16 @@ public enum TipoDatoVariable
     Entero = 1,
     Decimal = 2
 }
+
+public enum ModoPonderacionKpi
+{
+    Igual = 1,
+    Manual = 2
+}
+
+public enum EstadoEvaluacionConsolidada
+{
+    Borrador = 1,
+    Calculada = 2,
+    Cerrada = 3
+}
