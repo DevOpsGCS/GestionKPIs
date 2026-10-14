@@ -290,6 +290,12 @@ public static class DbInitializer
             3
         );
 
+        // =====================================================
+        // SEGURIDAD
+        // =====================================================
+
+        await SecuritySeed.InitializeAsync(context);
+
 
         await context.SaveChangesAsync();
     }
