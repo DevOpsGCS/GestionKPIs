@@ -1,6 +1,7 @@
 using GestionKPIs.Web.Data;
 using Microsoft.EntityFrameworkCore;
 using GestionKPIs.Web.Data.Seed;
+using GestionKPIs.Web.Security;
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString =
@@ -24,6 +25,27 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+
+// ======================================================
+// SEGURIDAD / USUARIO ACTUAL
+// ======================================================
+
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddScoped<
+        ICurrentUserService,
+        DevelopmentCurrentUserService>();
+}
+else
+{
+    builder.Services.AddScoped<
+        ICurrentUserService,
+        UnconfiguredCurrentUserService>();
+}
+
+builder.Services.AddScoped<
+    IPermissionService,
+    PermissionService>();
 
 var app = builder.Build();
 

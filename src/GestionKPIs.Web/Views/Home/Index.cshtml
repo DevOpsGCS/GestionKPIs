@@ -1,8 +1,105 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    ViewData["Title"] = "Inicio";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Panel principal</span>
+        <h1 class="app-page-title">Inicio</h1>
+        <p class="app-page-subtitle mb-0">
+            Bienvenido al sistema de Gestión de KPI. Este panel resume de forma general la operación y la configuración del sistema.
+        </p>
+    </div>
+    <div class="app-header-logo-box">
+        <img src="~/images/logo-gcs.png" alt="GCS" class="app-header-logo" />
+    </div>
+</div>
+
+<div class="app-card app-hero-card mb-4">
+    <div class="row g-4 align-items-center">
+        <div class="col-lg-8">
+            <span class="app-chip">Vista general</span>
+            <h2 class="app-hero-title mt-3">Sistema de Gestión de KPI</h2>
+            <p class="app-hero-text mb-0">
+                Desde aquí podrás administrar gerencias, áreas, KPI, esquemas de evaluación, resultados y seguridad.
+                Esta pantalla es informativa y sirve como página inicial del sistema.
+            </p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+            <img src="~/images/logo-gcs.png" alt="GCS" class="app-hero-brand" />
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6 col-xl-3">
+        <div class="app-card app-summary-card">
+            <div class="app-summary-label">Gerencias</div>
+            <div class="app-summary-value">--</div>
+            <div class="app-summary-help">Catálogo organizacional</div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="app-card app-summary-card">
+            <div class="app-summary-label">Áreas</div>
+            <div class="app-summary-value">--</div>
+            <div class="app-summary-help">Estructura funcional</div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="app-card app-summary-card">
+            <div class="app-summary-label">KPI</div>
+            <div class="app-summary-value">--</div>
+            <div class="app-summary-help">Indicadores configurados</div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="app-card app-summary-card">
+            <div class="app-summary-label">Perfiles</div>
+            <div class="app-summary-value">--</div>
+            <div class="app-summary-help">Perfiles de evaluación</div>
+        </div>
+    </div>
+</div>
+
+<div class="app-card">
+    <h3 class="app-section-title">Información general</h3>
+    <p class="text-muted mb-3">
+        El proyecto se encuentra en construcción incremental. Conforme se implementen los módulos, esta pantalla podrá mostrar datos reales del sistema.
+    </p>
+
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <div class="app-mini-panel">
+                <div class="app-mini-title">Módulos principales</div>
+                <ul class="app-list mb-0">
+                    <li>Inicio</li>
+                    <li>Gerencias</li>
+                    <li>Áreas</li>
+                    <li>KPI</li>
+                    <li>Seguridad</li>
+                </ul>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="app-mini-panel">
+                <div class="app-mini-title">Paleta institucional</div>
+                <ul class="app-list mb-0">
+                    <li>Negro</li>
+                    <li>Gris</li>
+                    <li>Blanco</li>
+                </ul>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="app-mini-panel">
+                <div class="app-mini-title">Estado de construcción</div>
+                <ul class="app-list mb-0">
+                    <li>Framework de evaluación listo</li>
+                    <li>Semillas iniciales listas</li>
+                    <li>Primer CRUD en implementación</li>
+                </ul>
+            </div>
+        </div>
+    </div>
 </div>

@@ -1,24 +1,14 @@
-using System.Diagnostics;
+using GestionKPIs.Web.Security;
 using Microsoft.AspNetCore.Mvc;
-using GestionKPIs.Web.Models;
 
 namespace GestionKPIs.Web.Controllers;
 
-public class HomeController : Controller
+public sealed class HomeController : Controller
 {
+    [HttpGet]
+    [PermissionAuthorize(PermissionCodes.Dashboard.Ver)]
     public IActionResult Index()
     {
         return View();
-    }
-
-    public IActionResult Privacy()
-    {
-        return View();
-    }
-
-    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult Error()
-    {
-        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
 }

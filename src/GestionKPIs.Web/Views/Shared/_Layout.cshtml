@@ -1,50 +1,183 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+﻿@using GestionKPIs.Web.Security
+@inject ICurrentUserService CurrentUserService
+
+@{
+    var displayName = CurrentUserService.DisplayName;
+
+    var userInitial = string.IsNullOrWhiteSpace(displayName)
+        ? "U"
+        : displayName.Substring(0, 1).ToUpperInvariant();
+}
+
+<!DOCTYPE html>
+<html lang="es">
+
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - GestionKPIs.Web</title>
-    <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/GestionKPIs.Web.styles.css" asp-append-version="true" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0" />
+
+    <title>
+        @ViewData["Title"] - Gestión KPI
+    </title>
+
+
+    <!-- =====================================================
+         BOOTSTRAP
+         ===================================================== -->
+    <link rel="stylesheet"
+          href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css">
+
+
+    <!-- =====================================================
+         ESTILOS GENERALES
+         ===================================================== -->
+    <link rel="stylesheet"
+          href="~/css/site.css"
+          asp-append-version="true" />
+
+
+    <!-- =====================================================
+         TEMA INSTITUCIONAL
+         ===================================================== -->
+    <link rel="stylesheet"
+          href="~/css/app-theme.css"
+          asp-append-version="true" />
+
+
+    <!-- =====================================================
+         ESTILOS ASP.NET
+         ===================================================== -->
+    <link rel="stylesheet"
+          href="~/GestionKPIs.Web.styles.css"
+          asp-append-version="true" />
+
 </head>
+
+
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">GestionKPIs.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
+
+    <div class="app-shell">
+
+
+        <!-- =================================================
+             MENÚ LATERAL
+             ================================================= -->
+        <partial name="_SidebarNavigation" />
+
+
+        <!-- =================================================
+             CONTENIDO PRINCIPAL
+             ================================================= -->
+        <div class="app-content-shell">
+
+
+            <!-- =============================================
+                 BARRA SUPERIOR
+                 ============================================= -->
+            <header class="app-topbar">
+
+                <div>
+
+                    <div class="text-muted small">
+                        Sistema de Gestión de KPI
+                    </div>
+
+                    <h1 class="app-topbar-title">
+                        @(ViewData["Title"]?.ToString() ?? "Gestión KPI")
+                    </h1>
+
                 </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
+
+
+                <!-- =========================================
+                     USUARIO ACTUAL
+                     ========================================= -->
+                <div class="d-flex align-items-center gap-3">
+
+                    <div class="text-end d-none d-md-block">
+
+                        <div class="fw-semibold">
+                            @displayName
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(
+                            CurrentUserService.Email))
+                        {
+                            <div class="text-muted small">
+                                @CurrentUserService.Email
+                            </div>
+                        }
+
+                    </div>
+
+
+                    <!-- Avatar -->
+                    <div class="app-user-avatar"
+                         title="@displayName">
+
+                        @userInitial
+
+                    </div>
+
+                </div>
+
+            </header>
+
+
+            <!-- =============================================
+                 CONTENIDO DE CADA VISTA
+                 ============================================= -->
+            <main class="app-main-content">
+
+                @RenderBody()
+
+            </main>
+
+
+        </div>
+
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - GestionKPIs.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-        </div>
-    </footer>
+
+    <!-- =====================================================
+         JAVASCRIPT
+         ===================================================== -->
+
+
+    <!-- jQuery -->
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    @await RenderSectionAsync("Scripts", required: false)
+
+
+    <!-- Bootstrap -->
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js">
+    </script>
+
+
+    <!-- JavaScript general -->
+    <script src="~/js/site.js"
+            asp-append-version="true">
+    </script>
+
+
+    <!-- Modales y mensajes -->
+    <script src="~/js/ui-feedback.js"
+            asp-append-version="true">
+    </script>
+
+
+    <!-- =====================================================
+         SCRIPTS DE LAS VISTAS
+         ===================================================== -->
+    @await RenderSectionAsync(
+        "Scripts",
+        required: false
+    )
+
+
 </body>
+
 </html>

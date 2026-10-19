@@ -1,0 +1,28 @@
+@{
+    var type = TempData["UiMessage.Type"] as string;
+    var title = TempData["UiMessage.Title"] as string;
+    var text = TempData["UiMessage.Text"] as string;
+
+    if (!string.IsNullOrWhiteSpace(type)
+        && !string.IsNullOrWhiteSpace(title)
+        && !string.IsNullOrWhiteSpace(text))
+    {
+        <div id="ui-status-payload"
+             data-type="@type"
+             data-title="@title"
+             data-text="@text"></div>
+    }
+}
+
+<div class="modal fade" id="uiMessageModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm app-modal-dialog">
+        <div class="modal-content app-modal-content">
+            <div class="modal-body text-center py-4 px-4">
+                <div id="uiMessageIcon" class="app-modal-icon mb-3"></div>
+                <h5 id="uiMessageTitle" class="app-modal-title mb-2"></h5>
+                <p id="uiMessageText" class="app-modal-text mb-4"></p>
+                <button type="button" class="btn app-btn-primary btn-sm px-4" data-bs-dismiss="modal">Aceptar</button>
+            </div>
+        </div>
+    </div>
+</div>

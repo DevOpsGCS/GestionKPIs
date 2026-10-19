@@ -1,0 +1,38 @@
+@using GestionKPIs.Web.Security
+@inject IPermissionService PermissionService
+
+@{
+    var path = Context.Request.Path.Value?.ToLowerInvariant() ?? string.Empty;
+    var puedeVerInicio = await PermissionService.HasPermissionAsync(PermissionCodes.Dashboard.Ver);
+    var puedeVerGerencias = await PermissionService.HasPermissionAsync(PermissionCodes.Gerencia.Listar);
+}
+
+<aside class="app-sidebar">
+    <div class="app-sidebar-brand">
+        <img src="~/images/logo-gcs.png" alt="GCS" class="app-sidebar-logo" />
+        <div>
+            <div class="app-sidebar-title">Gestión KPI</div>
+            <div class="app-sidebar-subtitle">Global Customs Solutions</div>
+        </div>
+    </div>
+
+    <nav class="app-sidebar-nav">
+        @if (puedeVerInicio)
+        {
+            <a asp-controller="Home"
+               asp-action="Index"
+               class="app-nav-link @(path == "/" || path.StartsWith("/home") ? "active" : string.Empty)">
+                <span>Inicio</span>
+            </a>
+        }
+
+        @if (puedeVerGerencias)
+        {
+            <a asp-controller="Gerencias"
+               asp-action="Index"
+               class="app-nav-link @(path.StartsWith("/gerencias") ? "active" : string.Empty)">
+                <span>Gerencias</span>
+            </a>
+        }
+    </nav>
+</aside>

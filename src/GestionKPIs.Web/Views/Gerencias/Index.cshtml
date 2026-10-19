@@ -1,0 +1,539 @@
+@model IReadOnlyList<GestionKPIs.Web.Models.ViewModels.Gerencias.GerenciaListItemViewModel>
+
+@using GestionKPIs.Web.Security
+
+@inject IPermissionService PermissionService
+
+@{
+    ViewData["Title"] = "Gerencias";
+
+    var puedeCrear =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Gerencia.Crear);
+
+    var puedeEditar =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Gerencia.Editar);
+
+    var puedeCambiarEstado =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Gerencia.InactivarRestaurar);
+
+    var busqueda =
+        ViewBag.Busqueda as string ?? string.Empty;
+
+    var estado =
+        ViewBag.Estado as string ?? "activos";
+
+    var total =
+        ViewBag.Total is int t
+            ? t
+            : Model.Count;
+}
+
+
+<!-- =========================================================
+     ENCABEZADO
+     ========================================================= -->
+
+<div class="app-page-header mb-4">
+
+    <div>
+
+        <span class="app-page-kicker">
+            Organización
+        </span>
+
+        <h1 class="app-page-title">
+            Gestión de gerencias
+        </h1>
+
+        <p class="app-page-subtitle mb-0">
+            Administra las gerencias del sistema y su estado de disponibilidad.
+        </p>
+
+    </div>
+
+
+    @if (puedeCrear)
+    {
+        <div>
+
+            <a asp-action="Create"
+               class="btn app-btn-primary">
+
+                <i class="bi bi-plus-lg me-1"></i>
+
+                Nueva gerencia
+
+            </a>
+
+        </div>
+    }
+
+</div>
+
+
+<!-- =========================================================
+     MODALES
+     ========================================================= -->
+
+<partial name="_UiMessageModal" />
+
+<partial name="_UiConfirmModal" />
+
+
+<!-- =========================================================
+     CARD PRINCIPAL
+     ========================================================= -->
+
+<div class="app-card app-card-elevated">
+
+
+    <!-- =====================================================
+         FILTROS
+         ===================================================== -->
+
+    <form id="gerenciasFilterForm"
+          method="get"
+          asp-action="Index">
+
+        <div class="row g-3 align-items-end mb-4">
+
+
+            <!-- BÚSQUEDA -->
+
+            <div class="col-lg-6">
+
+                <label for="q"
+                       class="form-label app-form-label">
+
+                    Búsqueda
+
+                </label>
+
+                <input id="q"
+                       name="q"
+                       value="@busqueda"
+                       class="form-control app-input"
+                       autocomplete="off"
+                       placeholder="Buscar por código, nombre o descripción..." />
+
+            </div>
+
+
+            <!-- ESTADO -->
+
+            <div class="col-lg-3">
+
+                <label for="estado"
+                       class="form-label app-form-label">
+
+                    Estado
+
+                </label>
+
+                <select id="estado"
+                        name="estado"
+                        class="form-select app-input">
+
+                    @if (estado == "activos")
+                    {
+                        <option value="activos"
+                                selected>
+                            Activas
+                        </option>
+                    }
+                    else
+                    {
+                        <option value="activos">
+                            Activas
+                        </option>
+                    }
+
+
+                    @if (estado == "inactivos")
+                    {
+                        <option value="inactivos"
+                                selected>
+                            Inactivas
+                        </option>
+                    }
+                    else
+                    {
+                        <option value="inactivos">
+                            Inactivas
+                        </option>
+                    }
+
+
+                    @if (estado == "todos")
+                    {
+                        <option value="todos"
+                                selected>
+                            Todas
+                        </option>
+                    }
+                    else
+                    {
+                        <option value="todos">
+                            Todas
+                        </option>
+                    }
+
+                </select>
+
+            </div>
+
+
+            <!-- LIMPIAR -->
+
+            <div class="col-lg-2">
+
+                <a asp-action="Index"
+                   asp-route-estado="todos"
+                   class="btn app-btn-outline w-100">
+
+                    <i class="bi bi-x-circle me-1"></i>
+
+                    Limpiar
+
+                </a>
+
+            </div>
+
+
+            <!-- TOTAL -->
+
+            <div class="col-lg-1 text-lg-end">
+
+                <div class="app-counter-text text-nowrap">
+                    @total registro(s)
+                </div>
+
+            </div>
+
+        </div>
+
+    </form>
+
+
+    <!-- =====================================================
+         TABLA
+         ===================================================== -->
+
+    <div class="table-responsive">
+
+        <table class="table app-table align-middle mb-0">
+
+            <thead>
+
+                <tr>
+
+                    <th>
+                        Código
+                    </th>
+
+                    <th>
+                        Nombre
+                    </th>
+
+                    <th>
+                        Descripción
+                    </th>
+
+                    <th>
+                        Estado
+                    </th>
+
+                    <th class="text-end">
+                        Acciones
+                    </th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                @if (Model.Count == 0)
+                {
+                    <tr>
+
+                        <td colspan="5"
+                            class="text-center py-5 text-muted">
+
+                            <i class="bi bi-search fs-3 d-block mb-2"></i>
+
+                            No se encontraron gerencias con los filtros seleccionados.
+
+                        </td>
+
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model)
+                    {
+                        <tr>
+
+
+                            <!-- CÓDIGO -->
+
+                            <td class="fw-semibold">
+                                @item.Codigo
+                            </td>
+
+
+                            <!-- NOMBRE -->
+
+                            <td>
+                                @item.Nombre
+                            </td>
+
+
+                            <!-- DESCRIPCIÓN -->
+
+                            <td>
+
+                                @if (string.IsNullOrWhiteSpace(
+                                    item.Descripcion))
+                                {
+                                    <span class="text-muted">
+                                        -
+                                    </span>
+                                }
+                                else
+                                {
+                                    @item.Descripcion
+                                }
+
+                            </td>
+
+
+                            <!-- ESTADO -->
+
+                            <td>
+
+                                @if (item.Activo)
+                                {
+                                    <span class="app-badge app-badge-success">
+
+                                        Activa
+
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="app-badge app-badge-secondary">
+
+                                        Inactiva
+
+                                    </span>
+                                }
+
+                            </td>
+
+
+                            <!-- ACCIONES -->
+
+                            <td class="text-end">
+
+                                <div class="app-actions">
+
+
+                                    <!-- =========================
+                                         VER
+                                         ========================= -->
+
+                                    <a asp-action="Details"
+                                       asp-route-id="@item.GerenciaId"
+                                       class="btn app-action-btn app-action-view"
+                                       title="Ver detalle"
+                                       aria-label="Ver detalle">
+
+                                        <i class="bi bi-eye-fill"></i>
+
+                                    </a>
+
+
+                                    <!-- =========================
+                                         EDITAR
+
+                                         ÚNICAMENTE SI ESTÁ ACTIVA
+                                         ========================= -->
+
+                                    @if (
+                                        puedeEditar &&
+                                        item.Activo)
+                                    {
+                                        <a asp-action="Edit"
+                                           asp-route-id="@item.GerenciaId"
+                                           class="btn app-action-btn app-action-edit"
+                                           title="Editar"
+                                           aria-label="Editar">
+
+                                            <i class="bi bi-pencil-square"></i>
+
+                                        </a>
+                                    }
+
+
+                                    <!-- =========================
+                                         CAMBIAR ESTADO
+                                         ========================= -->
+
+                                    @if (puedeCambiarEstado)
+                                    {
+
+                                        <!-- Form oculto -->
+
+                                        <form id="toggle-form-@item.GerenciaId"
+                                              asp-action="ToggleEstado"
+                                              asp-route-id="@item.GerenciaId"
+                                              method="post"
+                                              class="d-none">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <input type="hidden"
+                                                   name="rowVersion"
+                                                   value="@item.RowVersion" />
+
+                                            <input type="hidden"
+                                                   name="returnEstado"
+                                                   value="@estado" />
+
+                                            <input type="hidden"
+                                                   name="returnQ"
+                                                   value="@busqueda" />
+
+                                        </form>
+
+
+                                        @if (item.Activo)
+                                        {
+                                            <!-- =================
+                                                 INACTIVAR
+                                                 ================= -->
+
+                                            <button type="button"
+                                                    class="btn app-action-btn app-action-delete js-open-confirm"
+                                                    title="Inactivar"
+                                                    aria-label="Inactivar"
+                                                    data-form-id="toggle-form-@item.GerenciaId"
+                                                    data-title="Confirmar inactivación"
+                                                    data-message="¿Seguro que desea inactivar la gerencia '@item.Nombre'?"
+                                                    data-confirm-text="Sí, inactivar"
+                                                    data-confirm-class="btn-danger">
+
+                                                <i class="bi bi-trash-fill"></i>
+
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <!-- =================
+                                                 RESTAURAR
+                                                 ================= -->
+
+                                            <button type="button"
+                                                    class="btn app-action-btn app-action-restore js-open-confirm"
+                                                    title="Restaurar"
+                                                    aria-label="Restaurar"
+                                                    data-form-id="toggle-form-@item.GerenciaId"
+                                                    data-title="Confirmar restauración"
+                                                    data-message="¿Seguro que desea restaurar la gerencia '@item.Nombre'?"
+                                                    data-confirm-text="Sí, restaurar"
+                                                    data-confirm-class="btn-success">
+
+                                                <i class="bi bi-arrow-clockwise"></i>
+
+                                            </button>
+                                        }
+
+                                    }
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+                    }
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+
+@section Scripts {
+
+    <script>
+
+        document.addEventListener(
+            "DOMContentLoaded",
+            function () {
+
+                const form =
+                    document.getElementById(
+                        "gerenciasFilterForm"
+                    );
+
+                const searchInput =
+                    document.getElementById("q");
+
+                const estadoSelect =
+                    document.getElementById("estado");
+
+
+                let searchTimer;
+
+
+                // =============================================
+                // FILTRAR AUTOMÁTICAMENTE POR ESTADO
+                // =============================================
+
+                estadoSelect.addEventListener(
+                    "change",
+                    function () {
+
+                        form.submit();
+
+                    }
+                );
+
+
+                // =============================================
+                // BÚSQUEDA AUTOMÁTICA
+                // =============================================
+
+                searchInput.addEventListener(
+                    "input",
+                    function () {
+
+                        clearTimeout(searchTimer);
+
+                        searchTimer = setTimeout(
+                            function () {
+
+                                form.submit();
+
+                            },
+                            450
+                        );
+
+                    }
+                );
+
+            }
+        );
+
+    </script>
+
+}
