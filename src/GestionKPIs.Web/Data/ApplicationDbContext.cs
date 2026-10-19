@@ -5,8 +5,8 @@ using GestionKPIs.Web.Models.Indicadores;
 using GestionKPIs.Web.Models.Operacion;
 using GestionKPIs.Web.Models.Organizacion;
 using GestionKPIs.Web.Models.Seguridad;
-using Microsoft.EntityFrameworkCore;
 using GestionKPIs.Web.Models.Evaluacion;
+using Microsoft.EntityFrameworkCore;
 
 namespace GestionKPIs.Web.Data;
 
@@ -23,9 +23,9 @@ public class ApplicationDbContext : DbContext
     // ORGANIZACIÓN
     // =====================================================
 
-    public DbSet<Gerencia> Gerencias => Set<Gerencia>();
+    public DbSet<Direccion> Direcciones => Set<Direccion>();
     public DbSet<Area> Areas => Set<Area>();
-
+    public DbSet<Empleado> Empleados => Set<Empleado>();
 
     // =====================================================
     // SEGURIDAD
@@ -46,7 +46,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<Kpi> KPIs => Set<Kpi>();
     
     public DbSet<KpiSujetoMedicion> KPIsSujetosMedicion =>
-    Set<KpiSujetoMedicion>();
+        Set<KpiSujetoMedicion>();
     public DbSet<KpiAsignacion> KPIsAsignaciones =>
         Set<KpiAsignacion>();
 
@@ -105,8 +105,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<NivelOrganizacional> NivelesOrganizacionales =>
         Set<NivelOrganizacional>();
 
-    public DbSet<UsuarioNivel> UsuariosNiveles =>
-        Set<UsuarioNivel>();
+    public DbSet<EmpleadoNivel> EmpleadosNiveles =>
+        Set<EmpleadoNivel>();
 
     public DbSet<ObjetivoOrganizacional> ObjetivosOrganizacionales =>
         Set<ObjetivoOrganizacional>();
@@ -132,6 +132,10 @@ public class ApplicationDbContext : DbContext
     public DbSet<EvaluacionConsolidadaComponente>
         EvaluacionesConsolidadasComponentes =>
             Set<EvaluacionConsolidadaComponente>();
+    
+    public DbSet<KpiObjetivoOrganizacional>
+        KPIsObjetivosOrganizacionales =>
+            Set<KpiObjetivoOrganizacional>();
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -144,14 +148,14 @@ public class ApplicationDbContext : DbContext
 
 
         // =================================================
-        // GERENCIAS
+        // DIRECCIONES
         // =================================================
 
-        modelBuilder.Entity<Gerencia>(entity =>
+        modelBuilder.Entity<Direccion>(entity =>
         {
-            entity.ToTable("Gerencias");
+            entity.ToTable("Direcciones");
 
-            entity.HasKey(x => x.GerenciaId);
+            entity.HasKey(x => x.DireccionId);
 
             entity.Property(x => x.Codigo)
                 .HasMaxLength(30)
@@ -174,6 +178,9 @@ public class ApplicationDbContext : DbContext
                 .IsRowVersion();
 
             entity.HasIndex(x => x.Codigo)
+                .IsUnique();
+
+            entity.HasIndex(x => x.Nombre)
                 .IsUnique();
         });
 
@@ -204,17 +211,69 @@ public class ApplicationDbContext : DbContext
 
             entity.HasIndex(x => new
             {
-                x.GerenciaId,
+                x.DireccionId,
                 x.Codigo
             })
             .IsUnique();
 
-            entity.HasOne(x => x.Gerencia)
+            entity.HasOne(x => x.Direccion)
                 .WithMany()
-                .HasForeignKey(x => x.GerenciaId)
+                .HasForeignKey(x => x.DireccionId)
                 .OnDelete(DeleteBehavior.NoAction);
         });
 
+        // =================================================
+        // EMPLEADOS
+        // =================================================
+
+        modelBuilder.Entity<Empleado>(entity =>
+        {
+            entity.ToTable("Empleados");
+
+            entity.HasKey(x => x.EmpleadoId);
+
+            entity.Property(x => x.Codigo)
+                .HasMaxLength(30)
+                .IsRequired();
+
+            entity.Property(x => x.NombreCompleto)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            entity.Property(x => x.Cargo)
+                .HasMaxLength(150);
+
+            entity.Property(x => x.Correo)
+                .HasMaxLength(200);
+
+            entity.Property(x => x.UsuarioCreacion)
+                .HasMaxLength(150);
+
+            entity.Property(x => x.UsuarioModificacion)
+                .HasMaxLength(150);
+
+            entity.Property(x => x.RowVersion)
+                .IsRowVersion();
+
+            entity.HasIndex(x => x.Codigo)
+                .IsUnique();
+
+            entity.HasIndex(x => x.Correo);
+
+            entity.HasIndex(x => x.DireccionId);
+
+            entity.HasIndex(x => x.AreaId);
+
+            entity.HasOne(x => x.Direccion)
+                .WithMany()
+                .HasForeignKey(x => x.DireccionId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.Area)
+                .WithMany()
+                .HasForeignKey(x => x.AreaId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });        
 
         // =================================================
         // ROLES
@@ -338,24 +397,19 @@ public class ApplicationDbContext : DbContext
                 .IsUnique()
                 .HasFilter("[EntraObjectId] IS NOT NULL");
 
+            entity.HasIndex(x => x.EmpleadoId)
+                .IsUnique()
+                .HasFilter("[EmpleadoId] IS NOT NULL");
+
             entity.HasOne(x => x.Rol)
                 .WithMany()
                 .HasForeignKey(x => x.RolId)
                 .OnDelete(DeleteBehavior.NoAction);
-            
-            entity.HasOne(x => x.Gerencia)
+
+            entity.HasOne(x => x.Empleado)
                 .WithMany()
-                .HasForeignKey(x => x.GerenciaId)
+                .HasForeignKey(x => x.EmpleadoId)
                 .OnDelete(DeleteBehavior.NoAction);
-
-            entity.HasOne(x => x.Area)
-                .WithMany()
-                .HasForeignKey(x => x.AreaId)
-                .OnDelete(DeleteBehavior.NoAction);
-
-            entity.HasIndex(x => x.GerenciaId);
-
-            entity.HasIndex(x => x.AreaId);
         });
 
 
@@ -373,7 +427,7 @@ public class ApplicationDbContext : DbContext
                         "CK_UsuariosAlcances_Nivel",
                         """
                         (
-                            ([Nivel] = 'Gerencia'
+                            ([Nivel] = 'Direccion'
                              AND [AreaId] IS NULL)
                             OR
                             ([Nivel] = 'Area'
@@ -393,7 +447,7 @@ public class ApplicationDbContext : DbContext
             {
                 x.UsuarioId,
                 x.Nivel,
-                x.GerenciaId,
+                x.DireccionId,
                 x.AreaId
             })
             .IsUnique();
@@ -403,9 +457,9 @@ public class ApplicationDbContext : DbContext
                 .HasForeignKey(x => x.UsuarioId)
                 .OnDelete(DeleteBehavior.NoAction);
 
-            entity.HasOne(x => x.Gerencia)
+            entity.HasOne(x => x.Direccion)
                 .WithMany()
-                .HasForeignKey(x => x.GerenciaId)
+                .HasForeignKey(x => x.DireccionId)
                 .OnDelete(DeleteBehavior.NoAction);
 
             entity.HasOne(x => x.Area)
@@ -432,6 +486,25 @@ public class ApplicationDbContext : DbContext
                         OR [PermiteEvidencia] = 1
                         """
                     );
+
+                    table.HasCheckConstraint(
+                        "CK_KPIs_Ambito",
+                        """
+                        (
+                            ([Ambito] = 'Organizacion'
+                             AND [DireccionId] IS NULL
+                             AND [AreaId] IS NULL)
+                            OR
+                            ([Ambito] = 'Direccion'
+                             AND [DireccionId] IS NOT NULL
+                             AND [AreaId] IS NULL)
+                            OR
+                            ([Ambito] = 'Area'
+                             AND [DireccionId] IS NOT NULL
+                             AND [AreaId] IS NOT NULL)
+                        )
+                        """
+                    );
                 });
 
             entity.HasKey(x => x.KpiId);
@@ -454,15 +527,27 @@ public class ApplicationDbContext : DbContext
                 .HasConversion<string>()
                 .HasMaxLength(20);
 
+            entity.Property(x => x.Ambito)
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsRequired();
+
             entity.Property(x => x.RowVersion)
                 .IsRowVersion();
 
             entity.HasIndex(x => new
             {
+                x.Ambito,
+                x.DireccionId,
                 x.AreaId,
                 x.Codigo
             })
             .IsUnique();
+
+            entity.HasOne(x => x.Direccion)
+                .WithMany()
+                .HasForeignKey(x => x.DireccionId)
+                .OnDelete(DeleteBehavior.NoAction);
 
             entity.HasOne(x => x.Area)
                 .WithMany()
@@ -486,10 +571,10 @@ public class ApplicationDbContext : DbContext
                         """
                         (
                             ([TipoSujeto] = 'Area'
-                            AND [UsuarioId] IS NULL)
+                             AND [EmpleadoId] IS NULL)
                             OR
-                            ([TipoSujeto] = 'Usuario'
-                            AND [UsuarioId] IS NOT NULL)
+                            ([TipoSujeto] = 'Empleado'
+                             AND [EmpleadoId] IS NOT NULL)
                         )
                         """
                     );
@@ -525,7 +610,7 @@ public class ApplicationDbContext : DbContext
                 x.KpiId,
                 x.TipoSujeto,
                 x.AreaId,
-                x.UsuarioId,
+                x.EmpleadoId,
                 x.VigenciaDesde
             })
             .IsUnique();
@@ -546,9 +631,9 @@ public class ApplicationDbContext : DbContext
                 .HasForeignKey(x => x.AreaId)
                 .OnDelete(DeleteBehavior.NoAction);
 
-            entity.HasOne(x => x.Usuario)
+            entity.HasOne(x => x.Empleado)
                 .WithMany()
-                .HasForeignKey(x => x.UsuarioId)
+                .HasForeignKey(x => x.EmpleadoId)
                 .OnDelete(DeleteBehavior.NoAction);
         });
 
@@ -1195,6 +1280,90 @@ public class ApplicationDbContext : DbContext
                 .IsUnique();
         });
 
+        // =================================================
+        // HISTORIAL DE NIVEL DEL EMPLEADO
+        // =================================================
+
+        modelBuilder.Entity<EmpleadoNivel>(entity =>
+        {
+            entity.ToTable(
+                "EmpleadosNiveles",
+                table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_EmpleadosNiveles_Vigencia",
+                        """
+                        [VigenciaHasta] IS NULL
+                        OR [VigenciaHasta] >= [VigenciaDesde]
+                        """
+                    );
+                });
+
+            entity.HasKey(x => x.EmpleadoNivelId);
+
+            entity.HasIndex(x => new
+            {
+                x.EmpleadoId,
+                x.VigenciaDesde
+            })
+            .IsUnique();
+
+            entity.HasOne(x => x.Empleado)
+                .WithMany()
+                .HasForeignKey(x => x.EmpleadoId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.NivelOrganizacional)
+                .WithMany()
+                .HasForeignKey(x => x.NivelOrganizacionalId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+
+        // =================================================
+        // OBJETIVOS ORGANIZACIONALES
+        // =================================================
+
+        modelBuilder.Entity<ObjetivoOrganizacional>(entity =>
+        {
+            entity.ToTable(
+                "ObjetivosOrganizacionales",
+                table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_ObjetivosOrganizacionales_Vigencia",
+                        """
+                        [VigenciaHasta] IS NULL
+                        OR [VigenciaHasta] >= [VigenciaDesde]
+                        """
+                    );
+                });
+
+            entity.HasKey(x => x.ObjetivoOrganizacionalId);
+
+            entity.Property(x => x.Codigo)
+                .HasMaxLength(50)
+                .IsRequired();
+
+            entity.Property(x => x.Nombre)
+                .HasMaxLength(250)
+                .IsRequired();
+
+            entity.Property(x => x.Descripcion)
+                .HasMaxLength(1500);
+
+            entity.Property(x => x.RowVersion)
+                .IsRowVersion();
+
+            entity.HasIndex(x => x.Codigo)
+                .IsUnique();
+        });
+
+
+        // =================================================
+        // COMPONENTES DE EVALUACIÓN
+        // =================================================
+
         modelBuilder.Entity<ComponenteEvaluacion>(entity =>
         {
             entity.ToTable("ComponentesEvaluacion");
@@ -1269,7 +1438,7 @@ public class ApplicationDbContext : DbContext
                             ([TipoSujeto] = 'Area'
                             AND [NivelOrganizacionalId] IS NULL)
                             OR
-                            ([TipoSujeto] = 'Usuario'
+                            ([TipoSujeto] = 'Empleado'
                             AND [NivelOrganizacionalId] IS NOT NULL)
                         )
                         """
@@ -1406,6 +1575,52 @@ public class ApplicationDbContext : DbContext
                 .OnDelete(DeleteBehavior.NoAction);
         });
 
+        // =================================================
+        // KPI - OBJETIVOS ORGANIZACIONALES
+        // =================================================
+
+        modelBuilder.Entity<KpiObjetivoOrganizacional>(entity =>
+        {
+            entity.ToTable(
+                "KPIsObjetivosOrganizacionales",
+                table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_KPIsObjetivosOrganizacionales_Vigencia",
+                        """
+                        [VigenciaHasta] IS NULL
+                        OR [VigenciaHasta] >= [VigenciaDesde]
+                        """
+                    );
+                });
+
+            entity.HasKey(x =>
+                x.KpiObjetivoOrganizacionalId);
+
+            entity.HasIndex(x => new
+            {
+                x.KpiId,
+                x.ObjetivoOrganizacionalId,
+                x.VigenciaDesde
+            })
+            .IsUnique();
+
+            entity.HasOne(x => x.Kpi)
+                .WithMany()
+                .HasForeignKey(x => x.KpiId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.ObjetivoOrganizacional)
+                .WithMany()
+                .HasForeignKey(x => x.ObjetivoOrganizacionalId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+
+        // =================================================
+        // EVALUACIONES CONSOLIDADAS
+        // =================================================
+
         modelBuilder.Entity<EvaluacionConsolidada>(entity =>
         {
             entity.ToTable(
@@ -1417,13 +1632,13 @@ public class ApplicationDbContext : DbContext
                         """
                         (
                             ([TipoSujeto] = 'Area'
-                            AND [AreaId] IS NOT NULL
-                            AND [UsuarioId] IS NULL
-                            AND [NivelOrganizacionalId] IS NULL)
+                             AND [AreaId] IS NOT NULL
+                             AND [EmpleadoId] IS NULL
+                             AND [NivelOrganizacionalId] IS NULL)
                             OR
-                            ([TipoSujeto] = 'Usuario'
-                            AND [UsuarioId] IS NOT NULL
-                            AND [NivelOrganizacionalId] IS NOT NULL)
+                            ([TipoSujeto] = 'Empleado'
+                             AND [EmpleadoId] IS NOT NULL
+                             AND [NivelOrganizacionalId] IS NOT NULL)
                         )
                         """
                     );
@@ -1461,11 +1676,11 @@ public class ApplicationDbContext : DbContext
             {
                 x.PerfilEvaluacionId,
                 x.PeriodoId,
-                x.UsuarioId
+                x.EmpleadoId
             })
             .IsUnique()
             .HasFilter(
-                "[TipoSujeto] = 'Usuario' AND [UsuarioId] IS NOT NULL"
+                "[TipoSujeto] = 'Empleado' AND [EmpleadoId] IS NOT NULL"
             );
 
             entity.HasOne(x => x.PerfilEvaluacion)
@@ -1479,9 +1694,9 @@ public class ApplicationDbContext : DbContext
                 .HasForeignKey(x => x.PeriodoId)
                 .OnDelete(DeleteBehavior.NoAction);
 
-            entity.HasOne(x => x.Gerencia)
+            entity.HasOne(x => x.Direccion)
                 .WithMany()
-                .HasForeignKey(x => x.GerenciaId)
+                .HasForeignKey(x => x.DireccionId)
                 .OnDelete(DeleteBehavior.NoAction);
 
             entity.HasOne(x => x.Area)
@@ -1489,9 +1704,9 @@ public class ApplicationDbContext : DbContext
                 .HasForeignKey(x => x.AreaId)
                 .OnDelete(DeleteBehavior.NoAction);
 
-            entity.HasOne(x => x.Usuario)
+            entity.HasOne(x => x.Empleado)
                 .WithMany()
-                .HasForeignKey(x => x.UsuarioId)
+                .HasForeignKey(x => x.EmpleadoId)
                 .OnDelete(DeleteBehavior.NoAction);
 
             entity.HasOne(x => x.NivelOrganizacional)

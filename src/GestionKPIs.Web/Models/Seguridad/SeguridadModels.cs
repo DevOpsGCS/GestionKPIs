@@ -82,11 +82,7 @@ public class Usuario
 
     public int RolId { get; set; }
 
-    // El Área determina automáticamente la Gerencia principal.
-    public int GerenciaId { get; set; }
-
-    public int? AreaId { get; set; }
-
+    public int? EmpleadoId { get; set; }
     public bool Activo { get; set; } = true;
 
     public DateTimeOffset? FechaUltimoAcceso { get; set; }
@@ -103,9 +99,8 @@ public class Usuario
         = Array.Empty<byte>();
 
     public Rol Rol { get; set; } = null!;
-    public Gerencia Gerencia { get; set; } = null!;
 
-    public Area? Area { get; set; }
+    public Empleado? Empleado { get; set; }
 }
 
 
@@ -117,7 +112,7 @@ public class UsuarioAlcance
 
     public NivelAlcance Nivel { get; set; }
 
-    public int GerenciaId { get; set; }
+    public int DireccionId { get; set; }
 
     public int? AreaId { get; set; }
 
@@ -130,6 +125,6 @@ public class UsuarioAlcance
 
 
     public Usuario Usuario { get; set; } = null!;
-    public Gerencia Gerencia { get; set; } = null!;
+    public Direccion Direccion { get; set; } = null!;
     public Area? Area { get; set; }
 }

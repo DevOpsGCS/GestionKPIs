@@ -8,7 +8,11 @@ public class Kpi
 {
     public int KpiId { get; set; }
 
-    public int AreaId { get; set; }
+    public AmbitoKpi Ambito { get; set; }
+
+    public int? DireccionId { get; set; }
+
+    public int? AreaId { get; set; }
 
     public string Codigo { get; set; } = string.Empty;
     public string Nombre { get; set; } = string.Empty;
@@ -35,8 +39,9 @@ public class Kpi
     public byte[] RowVersion { get; set; }
         = Array.Empty<byte>();
 
+    public Direccion? Direccion { get; set; }
 
-    public Area Area { get; set; } = null!;
+    public Area? Area { get; set; }
 }
 
 public class KpiSujetoMedicion
@@ -52,7 +57,7 @@ public class KpiSujetoMedicion
     public int AreaId { get; set; }
 
     // Solo tendrá valor cuando TipoSujeto = Usuario.
-    public int? UsuarioId { get; set; }
+    public int? EmpleadoId { get; set; }
 
     public DateOnly VigenciaDesde { get; set; }
 
@@ -77,7 +82,7 @@ public class KpiSujetoMedicion
 
     public Area Area { get; set; } = null!;
 
-    public Usuario? Usuario { get; set; }
+    public Empleado? Empleado { get; set; }
 }
 
 public class KpiAsignacion

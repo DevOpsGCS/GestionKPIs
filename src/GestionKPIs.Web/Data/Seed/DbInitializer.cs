@@ -12,7 +12,6 @@ public static class DbInitializer
         var context =
             serviceProvider.GetRequiredService<ApplicationDbContext>();
 
-
         // =====================================================
         // 1. NIVELES ORGANIZACIONALES
         // =====================================================
@@ -44,7 +43,6 @@ public static class DbInitializer
             orden: 3
         );
 
-
         // =====================================================
         // 2. COMPONENTES DE EVALUACIÓN
         // =====================================================
@@ -65,7 +63,7 @@ public static class DbInitializer
                 codigo: "EVAL_INDIV",
                 nombre: "Evaluación Individual",
                 descripcion:
-                    "Componente correspondiente a la evaluación individual o evaluación propia del área.",
+                    "Componente correspondiente a la evaluación individual del empleado.",
                 orden: 2
             );
 
@@ -78,7 +76,6 @@ public static class DbInitializer
                     "Componente correspondiente a los KPI de clima organizacional.",
                 orden: 3
             );
-
 
         // =====================================================
         // 3. ESQUEMA 2026
@@ -94,7 +91,6 @@ public static class DbInitializer
                 vigenciaDesde: new DateOnly(2026, 1, 1),
                 vigenciaHasta: new DateOnly(2026, 12, 31)
             );
-
 
         // =====================================================
         // 4. PERFIL ÁREA 2026
@@ -136,7 +132,6 @@ public static class DbInitializer
             orden: 3
         );
 
-
         // =====================================================
         // 5. ESQUEMA 2027
         // =====================================================
@@ -152,13 +147,9 @@ public static class DbInitializer
                 vigenciaHasta: new DateOnly(2027, 12, 31)
             );
 
-
         // =====================================================
         // 6. PERFIL N1
-        //
-        // 70% Objetivos
-        // 25% Individual
-        //  5% Clima
+        // 70% Objetivos / 25% Individual / 5% Clima
         // =====================================================
 
         var perfilN1 =
@@ -168,8 +159,8 @@ public static class DbInitializer
                 codigo: "N1-2027",
                 nombre: "Nivel N1 - Directores",
                 descripcion:
-                    "Perfil de evaluación para personal nivel N1.",
-                tipoSujeto: TipoSujetoMedicion.Usuario,
+                    "Perfil de evaluación para empleados de nivel N1.",
+                tipoSujeto: TipoSujetoMedicion.Empleado,
                 nivelOrganizacionalId:
                     nivelN1.NivelOrganizacionalId
             );
@@ -198,13 +189,9 @@ public static class DbInitializer
             3
         );
 
-
         // =====================================================
         // 7. PERFIL N2
-        //
-        // 60% Objetivos
-        // 35% Individual
-        //  5% Clima
+        // 60% Objetivos / 35% Individual / 5% Clima
         // =====================================================
 
         var perfilN2 =
@@ -214,8 +201,8 @@ public static class DbInitializer
                 codigo: "N2-2027",
                 nombre: "Nivel N2 - Gerentes y Jefes",
                 descripcion:
-                    "Perfil de evaluación para personal nivel N2.",
-                tipoSujeto: TipoSujetoMedicion.Usuario,
+                    "Perfil de evaluación para empleados de nivel N2.",
+                tipoSujeto: TipoSujetoMedicion.Empleado,
                 nivelOrganizacionalId:
                     nivelN2.NivelOrganizacionalId
             );
@@ -244,13 +231,9 @@ public static class DbInitializer
             3
         );
 
-
         // =====================================================
         // 8. PERFIL N3
-        //
-        // 50% Objetivos
-        // 45% Individual
-        //  5% Clima
+        // 50% Objetivos / 45% Individual / 5% Clima
         // =====================================================
 
         var perfilN3 =
@@ -260,8 +243,8 @@ public static class DbInitializer
                 codigo: "N3-2027",
                 nombre: "Nivel N3 - Administrativo y Operativo",
                 descripcion:
-                    "Perfil de evaluación para personal nivel N3.",
-                tipoSujeto: TipoSujetoMedicion.Usuario,
+                    "Perfil de evaluación para empleados de nivel N3.",
+                tipoSujeto: TipoSujetoMedicion.Empleado,
                 nivelOrganizacionalId:
                     nivelN3.NivelOrganizacionalId
             );
@@ -290,16 +273,14 @@ public static class DbInitializer
             3
         );
 
+        await context.SaveChangesAsync();
+
         // =====================================================
-        // SEGURIDAD
+        // 9. SEGURIDAD
         // =====================================================
 
         await SecuritySeed.InitializeAsync(context);
-
-
-        await context.SaveChangesAsync();
     }
-
 
     // =========================================================
     // NIVEL
@@ -339,7 +320,6 @@ public static class DbInitializer
         return entidad;
     }
 
-
     // =========================================================
     // COMPONENTE
     // =========================================================
@@ -377,7 +357,6 @@ public static class DbInitializer
 
         return entidad;
     }
-
 
     // =========================================================
     // ESQUEMA
@@ -418,7 +397,6 @@ public static class DbInitializer
 
         return entidad;
     }
-
 
     // =========================================================
     // PERFIL
@@ -473,7 +451,6 @@ public static class DbInitializer
 
         return entidad;
     }
-
 
     // =========================================================
     // COMPONENTE DEL PERFIL

@@ -38,16 +38,15 @@ public class NivelOrganizacional
         = Array.Empty<byte>();
 }
 
-
 // ==========================================================
-// HISTORIAL DE NIVEL DEL USUARIO
+// HISTORIAL DE NIVEL DEL EMPLEADO
 // ==========================================================
 
-public class UsuarioNivel
+public class EmpleadoNivel
 {
-    public int UsuarioNivelId { get; set; }
+    public int EmpleadoNivelId { get; set; }
 
-    public int UsuarioId { get; set; }
+    public int EmpleadoId { get; set; }
 
     public int NivelOrganizacionalId { get; set; }
 
@@ -62,12 +61,11 @@ public class UsuarioNivel
 
     public string? UsuarioCreacion { get; set; }
 
-    public Usuario Usuario { get; set; } = null!;
+    public Empleado Empleado { get; set; } = null!;
 
     public NivelOrganizacional NivelOrganizacional
         { get; set; } = null!;
 }
-
 
 // ==========================================================
 // OBJETIVO ORGANIZACIONAL
@@ -323,11 +321,11 @@ public class EvaluacionConsolidada
     public TipoSujetoMedicion TipoSujeto { get; set; }
 
     // Contexto organizacional histórico.
-    public int GerenciaId { get; set; }
+    public int DireccionId { get; set; }
 
     public int? AreaId { get; set; }
 
-    public int? UsuarioId { get; set; }
+    public int? EmpleadoId { get; set; }
 
     public int? NivelOrganizacionalId { get; set; }
 
@@ -352,17 +350,16 @@ public class EvaluacionConsolidada
     public byte[] RowVersion { get; set; }
         = Array.Empty<byte>();
 
-
     public PerfilEvaluacion PerfilEvaluacion
         { get; set; } = null!;
 
     public Periodo Periodo { get; set; } = null!;
 
-    public Gerencia Gerencia { get; set; } = null!;
+    public Direccion Direccion { get; set; } = null!;
 
     public Area? Area { get; set; }
 
-    public Usuario? Usuario { get; set; }
+    public Empleado? Empleado { get; set; }
 
     public NivelOrganizacional? NivelOrganizacional
         { get; set; }
@@ -395,5 +392,30 @@ public class EvaluacionConsolidadaComponente
         { get; set; } = null!;
 
     public PerfilComponente PerfilComponente
+        { get; set; } = null!;
+}
+
+public class KpiObjetivoOrganizacional
+{
+    public int KpiObjetivoOrganizacionalId { get; set; }
+
+    public int KpiId { get; set; }
+
+    public int ObjetivoOrganizacionalId { get; set; }
+
+    public DateOnly VigenciaDesde { get; set; }
+
+    public DateOnly? VigenciaHasta { get; set; }
+
+    public bool Activo { get; set; } = true;
+
+    public DateTimeOffset FechaCreacion { get; set; }
+        = DateTimeOffset.UtcNow;
+
+    public string? UsuarioCreacion { get; set; }
+
+    public Kpi Kpi { get; set; } = null!;
+
+    public ObjetivoOrganizacional ObjetivoOrganizacional
         { get; set; } = null!;
 }

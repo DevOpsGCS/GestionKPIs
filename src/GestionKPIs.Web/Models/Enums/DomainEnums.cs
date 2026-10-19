@@ -15,7 +15,7 @@ public enum TipoAsignacionKpi
 public enum TipoSujetoMedicion
 {
     Area = 1,
-    Usuario = 2
+    Empleado = 2
 }
 
 public enum TipoMetodoKpi
@@ -79,4 +79,11 @@ public enum EstadoEvaluacionConsolidada
     Borrador = 1,
     Calculada = 2,
     Cerrada = 3
+}
+
+public enum AmbitoKpi
+{
+    Organizacion = 1,
+    Direccion = 2,
+    Area = 3
 }

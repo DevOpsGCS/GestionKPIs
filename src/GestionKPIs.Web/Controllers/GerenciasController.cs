@@ -7,6 +7,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GestionKPIs.Web.Controllers;
 
+/// <summary>
+/// Controlador temporal del CRUD existente.
+/// Aunque las vistas todavía se llaman "Gerencias", el modelo persistente
+/// ya trabaja con Direccion/Direcciones para permitir compilar y generar
+/// la migración de refactor.
+/// Después de aplicar la migración renombraremos este CRUD a Direcciones.
+/// </summary>
 public sealed class GerenciasController : Controller
 {
     private readonly ApplicationDbContext _context;
@@ -20,6 +27,10 @@ public sealed class GerenciasController : Controller
         _currentUser = currentUser;
     }
 
+    // =========================================================
+    // INDEX
+    // =========================================================
+
     [HttpGet]
     [PermissionAuthorize(PermissionCodes.Gerencia.Listar)]
     public async Task<IActionResult> Index(
@@ -31,7 +42,7 @@ public sealed class GerenciasController : Controller
             ? "activos"
             : estado.Trim().ToLowerInvariant();
 
-        var query = _context.Gerencias
+        var query = _context.Direcciones
             .IgnoreQueryFilters()
             .AsNoTracking()
             .AsQueryable();
@@ -43,7 +54,8 @@ public sealed class GerenciasController : Controller
             query = query.Where(x =>
                 x.Codigo.Contains(q) ||
                 x.Nombre.Contains(q) ||
-                (x.Descripcion != null && x.Descripcion.Contains(q)));
+                (x.Descripcion != null &&
+                 x.Descripcion.Contains(q)));
         }
 
         if (estadoNormalizado == "activos")
@@ -54,35 +66,36 @@ public sealed class GerenciasController : Controller
         {
             query = query.Where(x => !x.Activo);
         }
-        else if (estadoNormalizado == "todos")
-        {
-            // Sin filtro de estado.
-        }
-        else
+        else if (estadoNormalizado != "todos")
         {
             estadoNormalizado = "activos";
             query = query.Where(x => x.Activo);
         }
 
-        var gerencias = await query
+        var direcciones = await query
             .OrderBy(x => x.Codigo)
             .Select(x => new GerenciaListItemViewModel
             {
-                GerenciaId = x.GerenciaId,
+                GerenciaId = x.DireccionId,
                 Codigo = x.Codigo,
                 Nombre = x.Nombre,
                 Descripcion = x.Descripcion,
                 Activo = x.Activo,
-                RowVersion = Convert.ToBase64String(x.RowVersion)
+                RowVersion = Convert.ToBase64String(
+                    x.RowVersion)
             })
             .ToListAsync(cancellationToken);
 
         ViewBag.Busqueda = q ?? string.Empty;
         ViewBag.Estado = estadoNormalizado;
-        ViewBag.Total = gerencias.Count;
+        ViewBag.Total = direcciones.Count;
 
-        return View(gerencias);
+        return View(direcciones);
     }
+
+    // =========================================================
+    // DETAILS
+    // =========================================================
 
     [HttpGet]
     [PermissionAuthorize(PermissionCodes.Gerencia.Listar)]
@@ -90,13 +103,13 @@ public sealed class GerenciasController : Controller
         int id,
         CancellationToken cancellationToken = default)
     {
-        var gerencia = await _context.Gerencias
+        var direccion = await _context.Direcciones
             .IgnoreQueryFilters()
             .AsNoTracking()
-            .Where(x => x.GerenciaId == id)
+            .Where(x => x.DireccionId == id)
             .Select(x => new GerenciaDetailsViewModel
             {
-                GerenciaId = x.GerenciaId,
+                GerenciaId = x.DireccionId,
                 Codigo = x.Codigo,
                 Nombre = x.Nombre,
                 Descripcion = x.Descripcion,
@@ -108,11 +121,15 @@ public sealed class GerenciasController : Controller
             })
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (gerencia is null)
+        if (direccion is null)
             return NotFound();
 
-        return View(gerencia);
+        return View(direccion);
     }
+
+    // =========================================================
+    // CREATE - GET
+    // =========================================================
 
     [HttpGet]
     [PermissionAuthorize(PermissionCodes.Gerencia.Crear)]
@@ -120,6 +137,10 @@ public sealed class GerenciasController : Controller
     {
         return View(new GerenciaFormViewModel());
     }
+
+    // =========================================================
+    // CREATE - POST
+    // =========================================================
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -130,24 +151,30 @@ public sealed class GerenciasController : Controller
     {
         Normalize(model);
 
-        if (await CodigoExisteAsync(model.Codigo, null, cancellationToken))
+        if (await CodigoExisteAsync(
+                model.Codigo,
+                null,
+                cancellationToken))
         {
             ModelState.AddModelError(
                 nameof(model.Codigo),
-                "Ya existe una gerencia con ese código.");
+                "Ya existe una dirección con ese código.");
         }
 
-        if (await NombreExisteAsync(model.Nombre, null, cancellationToken))
+        if (await NombreExisteAsync(
+                model.Nombre,
+                null,
+                cancellationToken))
         {
             ModelState.AddModelError(
                 nameof(model.Nombre),
-                "Ya existe una gerencia con ese nombre.");
+                "Ya existe una dirección con ese nombre.");
         }
 
         if (!ModelState.IsValid)
             return View(model);
 
-        var gerencia = new Gerencia
+        var direccion = new Direccion
         {
             Codigo = model.Codigo,
             Nombre = model.Nombre,
@@ -157,16 +184,23 @@ public sealed class GerenciasController : Controller
             UsuarioCreacion = _currentUser.AuditUser
         };
 
-        _context.Gerencias.Add(gerencia);
-        await _context.SaveChangesAsync(cancellationToken);
+        _context.Direcciones.Add(direccion);
+
+        await _context.SaveChangesAsync(
+            cancellationToken);
 
         SetUiMessage(
             "success",
-            "Gerencia creada",
-            $"La gerencia \"{gerencia.Nombre}\" fue creada correctamente.");
+            "Dirección creada",
+            $"La dirección \"{direccion.Nombre}\" fue creada correctamente."
+        );
 
         return RedirectToAction(nameof(Index));
     }
+
+    // =========================================================
+    // EDIT - GET
+    // =========================================================
 
     [HttpGet]
     [PermissionAuthorize(PermissionCodes.Gerencia.Editar)]
@@ -174,35 +208,46 @@ public sealed class GerenciasController : Controller
         int id,
         CancellationToken cancellationToken = default)
     {
-        var gerencia = await _context.Gerencias
+        var direccion = await _context.Direcciones
             .IgnoreQueryFilters()
             .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.GerenciaId == id, cancellationToken);
+            .FirstOrDefaultAsync(
+                x => x.DireccionId == id,
+                cancellationToken);
 
-        if (gerencia is null)
+        if (direccion is null)
             return NotFound();
 
-        if (!gerencia.Activo)
+        // Un registro inactivo no puede editarse.
+        if (!direccion.Activo)
         {
             SetUiMessage(
                 "error",
                 "Edición no permitida",
-                $"La gerencia \"{gerencia.Nombre}\" está inactiva y no puede editarse. Restáurela primero.");
+                $"La dirección \"{direccion.Nombre}\" está inactiva y no puede editarse."
+            );
 
-            return RedirectToAction(nameof(Index), new { estado = "inactivos" });
+            return RedirectToAction(
+                nameof(Index),
+                new { estado = "inactivos" });
         }
 
         var model = new GerenciaFormViewModel
         {
-            GerenciaId = gerencia.GerenciaId,
-            Codigo = gerencia.Codigo,
-            Nombre = gerencia.Nombre,
-            Descripcion = gerencia.Descripcion,
-            RowVersion = Convert.ToBase64String(gerencia.RowVersion)
+            GerenciaId = direccion.DireccionId,
+            Codigo = direccion.Codigo,
+            Nombre = direccion.Nombre,
+            Descripcion = direccion.Descripcion,
+            RowVersion = Convert.ToBase64String(
+                direccion.RowVersion)
         };
 
         return View(model);
     }
+
+    // =========================================================
+    // EDIT - POST
+    // =========================================================
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -224,58 +269,75 @@ public sealed class GerenciasController : Controller
                 "No se recibió la versión del registro. Vuelva a cargar la pantalla.");
         }
 
-        if (await CodigoExisteAsync(model.Codigo, model.GerenciaId, cancellationToken))
+        if (await CodigoExisteAsync(
+                model.Codigo,
+                model.GerenciaId,
+                cancellationToken))
         {
             ModelState.AddModelError(
                 nameof(model.Codigo),
-                "Ya existe otra gerencia con ese código.");
+                "Ya existe otra dirección con ese código.");
         }
 
-        if (await NombreExisteAsync(model.Nombre, model.GerenciaId, cancellationToken))
+        if (await NombreExisteAsync(
+                model.Nombre,
+                model.GerenciaId,
+                cancellationToken))
         {
             ModelState.AddModelError(
                 nameof(model.Nombre),
-                "Ya existe otra gerencia con ese nombre.");
+                "Ya existe otra dirección con ese nombre.");
         }
 
         if (!ModelState.IsValid)
             return View(model);
 
-        var gerencia = await _context.Gerencias
+        var direccion = await _context.Direcciones
             .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(x => x.GerenciaId == id, cancellationToken);
+            .FirstOrDefaultAsync(
+                x => x.DireccionId == id,
+                cancellationToken);
 
-        if (gerencia is null)
+        if (direccion is null)
             return NotFound();
 
-        if (!gerencia.Activo)
+        if (!direccion.Activo)
         {
             SetUiMessage(
                 "error",
                 "Edición no permitida",
-                $"La gerencia \"{gerencia.Nombre}\" está inactiva y no puede editarse. Restáurela primero.");
+                $"La dirección \"{direccion.Nombre}\" está inactiva y no puede editarse."
+            );
 
-            return RedirectToAction(nameof(Index), new { estado = "inactivos" });
+            return RedirectToAction(
+                nameof(Index),
+                new { estado = "inactivos" });
         }
 
         try
         {
-            _context.Entry(gerencia)
+            _context.Entry(direccion)
                 .Property(x => x.RowVersion)
-                .OriginalValue = Convert.FromBase64String(model.RowVersion!);
+                .OriginalValue =
+                    Convert.FromBase64String(
+                        model.RowVersion!);
 
-            gerencia.Codigo = model.Codigo;
-            gerencia.Nombre = model.Nombre;
-            gerencia.Descripcion = model.Descripcion;
-            gerencia.FechaModificacion = DateTimeOffset.UtcNow;
-            gerencia.UsuarioModificacion = _currentUser.AuditUser;
+            direccion.Codigo = model.Codigo;
+            direccion.Nombre = model.Nombre;
+            direccion.Descripcion = model.Descripcion;
+            direccion.FechaModificacion =
+                DateTimeOffset.UtcNow;
+            direccion.UsuarioModificacion =
+                _currentUser.AuditUser;
 
-            await _context.SaveChangesAsync(cancellationToken);
+            await _context.SaveChangesAsync(
+                cancellationToken);
 
             SetUiMessage(
                 "success",
-                "Gerencia actualizada",
-                $"La gerencia \"{gerencia.Nombre}\" fue actualizada correctamente.");
+                "Dirección actualizada",
+                $"La dirección \"{direccion.Nombre}\" fue actualizada correctamente."
+            );
 
             return RedirectToAction(nameof(Index));
         }
@@ -289,27 +351,36 @@ public sealed class GerenciasController : Controller
         }
         catch (DbUpdateConcurrencyException)
         {
-            var actual = await _context.Gerencias
+            var actual = await _context.Direcciones
                 .IgnoreQueryFilters()
                 .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.GerenciaId == id, cancellationToken);
+                .FirstOrDefaultAsync(
+                    x => x.DireccionId == id,
+                    cancellationToken);
 
             if (actual is null)
                 return NotFound();
 
-            model.RowVersion = Convert.ToBase64String(actual.RowVersion);
+            model.RowVersion =
+                Convert.ToBase64String(
+                    actual.RowVersion);
 
             ModelState.AddModelError(
                 string.Empty,
-                "La gerencia fue modificada por otro usuario. Revise la información y vuelva a guardar.");
+                "La dirección fue modificada por otro usuario. Revise la información y vuelva a guardar.");
 
             return View(model);
         }
     }
 
+    // =========================================================
+    // INACTIVAR / RESTAURAR
+    // =========================================================
+
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [PermissionAuthorize(PermissionCodes.Gerencia.InactivarRestaurar)]
+    [PermissionAuthorize(
+        PermissionCodes.Gerencia.InactivarRestaurar)]
     public async Task<IActionResult> ToggleEstado(
         int id,
         string rowVersion,
@@ -317,11 +388,13 @@ public sealed class GerenciasController : Controller
         string? returnQ,
         CancellationToken cancellationToken = default)
     {
-        var gerencia = await _context.Gerencias
+        var direccion = await _context.Direcciones
             .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(x => x.GerenciaId == id, cancellationToken);
+            .FirstOrDefaultAsync(
+                x => x.DireccionId == id,
+                cancellationToken);
 
-        if (gerencia is null)
+        if (direccion is null)
             return NotFound();
 
         if (string.IsNullOrWhiteSpace(rowVersion))
@@ -329,101 +402,167 @@ public sealed class GerenciasController : Controller
             SetUiMessage(
                 "error",
                 "Acción no completada",
-                "No fue posible validar la versión del registro.");
+                "No fue posible validar la versión del registro."
+            );
 
             return RedirectToAction(
                 nameof(Index),
-                new { estado = returnEstado, q = returnQ });
+                new
+                {
+                    estado = returnEstado,
+                    q = returnQ
+                });
         }
 
         try
         {
-            _context.Entry(gerencia)
+            _context.Entry(direccion)
                 .Property(x => x.RowVersion)
-                .OriginalValue = Convert.FromBase64String(rowVersion);
+                .OriginalValue =
+                    Convert.FromBase64String(
+                        rowVersion);
 
-            gerencia.Activo = !gerencia.Activo;
-            gerencia.FechaModificacion = DateTimeOffset.UtcNow;
-            gerencia.UsuarioModificacion = _currentUser.AuditUser;
+            direccion.Activo = !direccion.Activo;
+            direccion.FechaModificacion =
+                DateTimeOffset.UtcNow;
+            direccion.UsuarioModificacion =
+                _currentUser.AuditUser;
 
-            await _context.SaveChangesAsync(cancellationToken);
+            await _context.SaveChangesAsync(
+                cancellationToken);
 
-            SetUiMessage(
-                "success",
-                gerencia.Activo ? "Gerencia restaurada" : "Gerencia inactivada",
-                gerencia.Activo
-                    ? $"La gerencia \"{gerencia.Nombre}\" fue restaurada correctamente."
-                    : $"La gerencia \"{gerencia.Nombre}\" fue inactivada correctamente.");
+            if (direccion.Activo)
+            {
+                SetUiMessage(
+                    "success",
+                    "Dirección restaurada",
+                    $"La dirección \"{direccion.Nombre}\" fue restaurada correctamente."
+                );
+            }
+            else
+            {
+                SetUiMessage(
+                    "success",
+                    "Dirección inactivada",
+                    $"La dirección \"{direccion.Nombre}\" fue inactivada correctamente."
+                );
+            }
         }
         catch (FormatException)
         {
             SetUiMessage(
                 "error",
                 "Acción no completada",
-                "La versión del registro no es válida. Actualice la pantalla e intente nuevamente.");
+                "La versión del registro no es válida. Actualice la pantalla e intente nuevamente."
+            );
         }
         catch (DbUpdateConcurrencyException)
         {
             SetUiMessage(
                 "error",
                 "Acción no completada",
-                "La gerencia fue modificada por otro usuario. Actualice la pantalla e intente nuevamente.");
+                "La dirección fue modificada por otro usuario. Actualice la pantalla e intente nuevamente."
+            );
         }
 
         return RedirectToAction(
             nameof(Index),
-            new { estado = returnEstado, q = returnQ });
+            new
+            {
+                estado = returnEstado,
+                q = returnQ
+            });
     }
+
+    // =========================================================
+    // VALIDAR CÓDIGO DUPLICADO
+    // =========================================================
 
     private async Task<bool> CodigoExisteAsync(
         string codigo,
-        int? excluirGerenciaId,
+        int? excluirDireccionId,
         CancellationToken cancellationToken)
     {
-        codigo = codigo.Trim().ToUpperInvariant();
+        codigo = codigo
+            .Trim()
+            .ToUpperInvariant();
 
-        var query = _context.Gerencias
+        var query = _context.Direcciones
             .IgnoreQueryFilters()
             .AsNoTracking()
-            .Where(x => x.Codigo.ToUpper() == codigo);
+            .Where(x =>
+                x.Codigo.ToUpper() == codigo);
 
-        if (excluirGerenciaId.HasValue)
+        if (excluirDireccionId.HasValue)
         {
-            query = query.Where(x => x.GerenciaId != excluirGerenciaId.Value);
+            query = query.Where(x =>
+                x.DireccionId !=
+                excluirDireccionId.Value);
         }
 
-        return await query.AnyAsync(cancellationToken);
+        return await query.AnyAsync(
+            cancellationToken);
     }
+
+    // =========================================================
+    // VALIDAR NOMBRE DUPLICADO
+    // =========================================================
 
     private async Task<bool> NombreExisteAsync(
         string nombre,
-        int? excluirGerenciaId,
+        int? excluirDireccionId,
         CancellationToken cancellationToken)
     {
-        nombre = nombre.Trim().ToUpperInvariant();
+        nombre = nombre
+            .Trim()
+            .ToUpperInvariant();
 
-        var query = _context.Gerencias
+        var query = _context.Direcciones
             .IgnoreQueryFilters()
             .AsNoTracking()
-            .Where(x => x.Nombre.ToUpper() == nombre);
+            .Where(x =>
+                x.Nombre.ToUpper() == nombre);
 
-        if (excluirGerenciaId.HasValue)
+        if (excluirDireccionId.HasValue)
         {
-            query = query.Where(x => x.GerenciaId != excluirGerenciaId.Value);
+            query = query.Where(x =>
+                x.DireccionId !=
+                excluirDireccionId.Value);
         }
 
-        return await query.AnyAsync(cancellationToken);
+        return await query.AnyAsync(
+            cancellationToken);
     }
 
-    private static void Normalize(GerenciaFormViewModel model)
+    // =========================================================
+    // NORMALIZAR DATOS
+    // =========================================================
+
+    private static void Normalize(
+        GerenciaFormViewModel model)
     {
-        model.Codigo = model.Codigo.Trim().ToUpperInvariant();
-        model.Nombre = model.Nombre.Trim();
+        model.Codigo = model.Codigo
+            .Trim()
+            .ToUpperInvariant();
 
-        model.Descripcion = string.IsNullOrWhiteSpace(model.Descripcion)
-            ? null
-            : model.Descripcion.Trim();
+        model.Nombre =
+            model.Nombre.Trim();
+
+        if (!string.IsNullOrWhiteSpace(
+            model.Descripcion))
+        {
+            model.Descripcion =
+                model.Descripcion.Trim();
+        }
+        else
+        {
+            model.Descripcion = null;
+        }
     }
+
+    // =========================================================
+    // MENSAJES UI
+    // =========================================================
 
     private void SetUiMessage(
         string type,
