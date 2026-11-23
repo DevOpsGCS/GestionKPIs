@@ -480,3 +480,11 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# ============================================================
+# Gestión KPI - configuración local / secretos
+# ============================================================
+
+appsettings.Development.json
+appsettings.Local.json
+appsettings.*.local.json
