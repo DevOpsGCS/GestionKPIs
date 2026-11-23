@@ -1,0 +1,309 @@
+@model GestionKPIs.Web.Models.ViewModels.Empleados.EmpleadoFormViewModel
+
+@{
+    ViewData["Title"] = "Empleados";
+}
+
+<div class="app-page-header mb-4">
+
+    <div>
+
+        <span class="app-page-kicker">
+            Organización
+        </span>
+
+        <h1 class="app-page-title">
+            Editar empleado
+        </h1>
+
+        <p class="app-page-subtitle mb-0">
+            Actualiza la información organizacional y el nivel vigente del empleado.
+        </p>
+
+    </div>
+
+</div>
+
+<div class="app-card app-card-elevated">
+
+    <form id="empleadoEditForm"
+          asp-action="Edit"
+          asp-route-id="@Model.EmpleadoId"
+          method="post">
+
+        @Html.HiddenFor(x => x.NivelOrganizacionalOriginalId)
+        @Html.HiddenFor(x => x.NivelOrganizacionalOriginalTexto)
+
+        <partial name="_Form"
+                 model="Model" />
+
+    </form>
+
+</div>
+
+<!-- =========================================================
+     CONFIRMACIÓN DE CAMBIO DE NIVEL
+     ========================================================= -->
+
+<div class="modal fade"
+     id="confirmarCambioNivelModal"
+     tabindex="-1"
+     aria-labelledby="confirmarCambioNivelTitulo"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content border-0 shadow">
+
+            <div class="modal-body p-4">
+
+                <div class="text-center mb-3">
+
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-warning-subtle text-warning-emphasis"
+                         style="width: 52px; height: 52px;">
+
+                        <i class="bi bi-exclamation-triangle fs-4"></i>
+
+                    </div>
+
+                </div>
+
+                <h5 id="confirmarCambioNivelTitulo"
+                    class="text-center mb-3">
+                    Confirmar cambio de nivel
+                </h5>
+
+                <p id="confirmarCambioNivelMensaje"
+                   class="text-center text-muted mb-3">
+                </p>
+
+                <div class="alert alert-warning py-2 px-3 small mb-4">
+                    <i class="bi bi-clock-history me-1"></i>
+                    El cambio cerrará la vigencia del nivel actual y creará un nuevo registro en la trazabilidad del empleado.
+                </div>
+
+                <div class="d-flex justify-content-center gap-2">
+
+                    <button id="confirmarCambioNivelBtn"
+                            type="button"
+                            class="btn app-btn-primary">
+                        Sí, cambiar nivel
+                    </button>
+
+                    <button type="button"
+                            class="btn app-btn-outline"
+                            data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+
+        document.addEventListener(
+            "DOMContentLoaded",
+            function () {
+
+                const form =
+                    document.getElementById(
+                        "empleadoEditForm"
+                    );
+
+                const nivelSelect =
+                    document.getElementById(
+                        "NivelOrganizacionalId"
+                    );
+
+                const vigenciaInput =
+                    document.getElementById(
+                        "NivelVigenciaDesde"
+                    );
+
+                const originalIdInput =
+                    document.getElementById(
+                        "NivelOrganizacionalOriginalId"
+                    );
+
+                const originalTextoInput =
+                    document.getElementById(
+                        "NivelOrganizacionalOriginalTexto"
+                    );
+
+                const modalElement =
+                    document.getElementById(
+                        "confirmarCambioNivelModal"
+                    );
+
+                const mensajeElement =
+                    document.getElementById(
+                        "confirmarCambioNivelMensaje"
+                    );
+
+                const confirmarBtn =
+                    document.getElementById(
+                        "confirmarCambioNivelBtn"
+                    );
+
+                const modal =
+                    new bootstrap.Modal(
+                        modalElement
+                    );
+
+                let cambioConfirmado = false;
+
+
+                function formatearFecha(fechaIso) {
+
+                    if (!fechaIso) {
+                        return "la fecha indicada";
+                    }
+
+                    const partes =
+                        fechaIso.split("-");
+
+                    if (partes.length !== 3) {
+                        return fechaIso;
+                    }
+
+                    return `${partes[2]}/${partes[1]}/${partes[0]}`;
+                }
+
+
+                function fechaAnterior(fechaIso) {
+
+                    if (!fechaIso) {
+                        return null;
+                    }
+
+                    const partes =
+                        fechaIso.split("-");
+
+                    if (partes.length !== 3) {
+                        return null;
+                    }
+
+                    const fecha = new Date(
+                        Number(partes[0]),
+                        Number(partes[1]) - 1,
+                        Number(partes[2])
+                    );
+
+                    fecha.setDate(
+                        fecha.getDate() - 1
+                    );
+
+                    return [
+                        String(fecha.getDate())
+                            .padStart(2, "0"),
+                        String(fecha.getMonth() + 1)
+                            .padStart(2, "0"),
+                        fecha.getFullYear()
+                    ].join("/");
+                }
+
+
+                form.addEventListener(
+                    "submit",
+                    function (event) {
+
+                        if (cambioConfirmado) {
+                            return;
+                        }
+
+                        // Primero dejamos actuar las validaciones normales.
+                        if (window.jQuery &&
+                            !window.jQuery(form).valid()) {
+
+                            event.preventDefault();
+                            return;
+                        }
+
+                        const nivelOriginalId =
+                            originalIdInput.value;
+
+                        const nivelNuevoId =
+                            nivelSelect.value;
+
+                        const hayCambio =
+                            nivelOriginalId &&
+                            nivelNuevoId &&
+                            nivelOriginalId !== nivelNuevoId;
+
+                        if (!hayCambio) {
+                            return;
+                        }
+
+                        event.preventDefault();
+
+                        const nivelAnterior =
+                            originalTextoInput.value ||
+                            "nivel actual";
+
+                        const opcionNueva =
+                            nivelSelect.options[
+                                nivelSelect.selectedIndex
+                            ];
+
+                        const nivelNuevo =
+                            opcionNueva
+                                ? opcionNueva.text.trim()
+                                : "nuevo nivel";
+
+                        const fechaInicio =
+                            vigenciaInput.value;
+
+                        const fechaFinAnterior =
+                            fechaAnterior(fechaInicio);
+
+                        let mensaje =
+                            `¿Está seguro que desea cambiar el nivel organizacional de "${nivelAnterior}" a "${nivelNuevo}"?`;
+
+                        if (fechaInicio) {
+
+                            mensaje +=
+                                ` El nuevo nivel tendrá vigencia desde el ${formatearFecha(fechaInicio)}.`;
+
+                            if (fechaFinAnterior) {
+                                mensaje +=
+                                    ` La vigencia anterior finalizará el ${fechaFinAnterior}.`;
+                            }
+                        }
+
+                        mensajeElement.textContent =
+                            mensaje;
+
+                        modal.show();
+                    }
+                );
+
+
+                confirmarBtn.addEventListener(
+                    "click",
+                    function () {
+
+                        cambioConfirmado = true;
+
+                        modal.hide();
+
+                        form.requestSubmit();
+                    }
+                );
+
+            }
+        );
+
+    </script>
+
+}

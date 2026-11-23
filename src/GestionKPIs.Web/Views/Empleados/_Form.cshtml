@@ -1,0 +1,108 @@
+@model GestionKPIs.Web.Models.ViewModels.Empleados.EmpleadoFormViewModel
+
+@Html.ValidationSummary(false, "", new { @class = "text-danger mb-3" })
+@Html.HiddenFor(x => x.EmpleadoId)
+@Html.HiddenFor(x => x.RowVersion)
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <label asp-for="Codigo" class="form-label app-form-label"></label>
+        <input asp-for="Codigo" class="form-control app-input" maxlength="30" />
+        <span asp-validation-for="Codigo" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-8">
+        <label asp-for="NombreCompleto" class="form-label app-form-label"></label>
+        <input asp-for="NombreCompleto" class="form-control app-input" maxlength="200" />
+        <span asp-validation-for="NombreCompleto" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Cargo" class="form-label app-form-label"></label>
+        <input asp-for="Cargo" class="form-control app-input" maxlength="150" />
+        <span asp-validation-for="Cargo" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Correo" class="form-label app-form-label"></label>
+        <input asp-for="Correo" class="form-control app-input" maxlength="200" />
+        <span asp-validation-for="Correo" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="DireccionId" class="form-label app-form-label"></label>
+        <select asp-for="DireccionId" id="DireccionId" class="form-select app-input">
+            <option value="">Seleccione una dirección...</option>
+            @foreach (var direccion in Model.Direcciones)
+            {
+                <option value="@direccion.DireccionId">@direccion.Nombre@(!direccion.Activo ? " (Inactiva)" : "")</option>
+            }
+        </select>
+        <span asp-validation-for="DireccionId" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="AreaId" class="form-label app-form-label"></label>
+        <select asp-for="AreaId" id="AreaId" class="form-select app-input">
+            <option value="">Sin área / dependencia directa de la dirección</option>
+            @foreach (var area in Model.Areas)
+            {
+                <option value="@area.AreaId" data-direccion-id="@area.DireccionId">@area.Nombre@(!area.Activo ? " (Inactiva)" : "")</option>
+            }
+        </select>
+        <span asp-validation-for="AreaId" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="NivelOrganizacionalId" class="form-label app-form-label"></label>
+        <select asp-for="NivelOrganizacionalId" class="form-select app-input">
+            <option value="">Seleccione un nivel...</option>
+            @foreach (var nivel in Model.Niveles.Where(x => x.Activo))
+            {
+                <option value="@nivel.NivelOrganizacionalId">@nivel.Codigo - @nivel.Nombre</option>
+            }
+        </select>
+        <span asp-validation-for="NivelOrganizacionalId" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-3">
+        <label asp-for="NivelVigenciaDesde" class="form-label app-form-label"></label>
+        <input asp-for="NivelVigenciaDesde" type="date" class="form-control app-input" />
+        <span asp-validation-for="NivelVigenciaDesde" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-3">
+        <label asp-for="FechaIngreso" class="form-label app-form-label"></label>
+        <input asp-for="FechaIngreso" type="date" class="form-control app-input" />
+        <span asp-validation-for="FechaIngreso" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="d-flex justify-content-end gap-2 mt-4">
+    <button type="submit" class="btn app-btn-primary">Guardar</button>
+    <a asp-action="Index" class="btn app-btn-outline">Cancelar</a>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const direccion = document.getElementById("DireccionId");
+    const area = document.getElementById("AreaId");
+
+    function filtrarAreas() {
+        const id = direccion.value;
+        Array.from(area.options).forEach(function (option) {
+            if (!option.value) { option.hidden = false; return; }
+            option.hidden = !id || option.dataset.direccionId !== id;
+        });
+        const actual = area.options[area.selectedIndex];
+        if (actual && actual.hidden) area.value = "";
+    }
+
+    direccion.addEventListener("change", function () {
+        area.value = "";
+        filtrarAreas();
+    });
+
+    filtrarAreas();
+});
+</script>

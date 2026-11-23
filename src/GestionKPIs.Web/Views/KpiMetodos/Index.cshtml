@@ -1,0 +1,266 @@
+@model GestionKPIs.Web.Models.ViewModels.KpiMetodos.KpiMetodoIndexViewModel
+
+@{
+    ViewData["Title"] = "Métodos de medición";
+
+    var paginaInicial =
+        Math.Max(1, Model.PaginaActual - 2);
+
+    var paginaFinal =
+        Math.Min(Model.TotalPaginas, Model.PaginaActual + 2);
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Indicadores</span>
+        <h1 class="app-page-title">Métodos de medición</h1>
+        <p class="app-page-subtitle mb-0">
+            Define cómo se medirá cada KPI y cómo su resultado se convertirá a porcentaje de cumplimiento.
+        </p>
+    </div>
+</div>
+
+<partial name="_UiMessageModal" />
+
+<div class="app-card app-card-elevated">
+
+    <form id="metodoFilterForm"
+          method="get"
+          asp-action="Index">
+
+        <input id="page"
+               name="page"
+               type="hidden"
+               value="@Model.PaginaActual" />
+
+        <div class="row g-3 align-items-end mb-4">
+
+            <div class="col-lg-6">
+                <label for="q"
+                       class="form-label app-form-label">
+                    Búsqueda
+                </label>
+
+                <input id="q"
+                       name="q"
+                       value="@Model.Busqueda"
+                       class="form-control app-input"
+                       autocomplete="off"
+                       placeholder="Buscar por código, KPI o componente..." />
+            </div>
+
+            <div class="col-lg-3">
+                <label for="metodo"
+                       class="form-label app-form-label">
+                    Método activo
+                </label>
+
+                <select id="metodo"
+                        name="metodo"
+                        class="form-select app-input">
+                    <option value="">Todos</option>
+                    @if (string.Equals(Model.MetodoFiltro, "Pendiente", StringComparison.OrdinalIgnoreCase))
+                    {
+                        <option value="Pendiente" selected>Pendiente</option>
+                    }
+                    else
+                    {
+                        <option value="Pendiente">Pendiente</option>
+                    }
+
+                    @foreach (var tipo in Model.MetodosDisponibles)
+                    {
+                        var textoTipo = tipo == "Formula" ? "Fórmula" : tipo;
+
+                        if (string.Equals(Model.MetodoFiltro, tipo, StringComparison.OrdinalIgnoreCase))
+                        {
+                            <option value="@tipo" selected>@textoTipo</option>
+                        }
+                        else
+                        {
+                            <option value="@tipo">@textoTipo</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="col-lg-2">
+                <a asp-action="Index"
+                   class="btn app-btn-outline w-100">
+                    <i class="bi bi-x-circle me-1"></i>
+                    Limpiar
+                </a>
+            </div>
+
+            <div class="col-lg-1 text-lg-end">
+                <div class="app-counter-text text-nowrap">
+                    @Model.TotalRegistros KPI(s)
+                </div>
+            </div>
+
+        </div>
+
+    </form>
+
+    <div class="table-responsive">
+
+        <table class="table app-table align-middle mb-0">
+
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>KPI</th>
+                    <th>Componente</th>
+                    <th>Periodicidad</th>
+                    <th>Método activo</th>
+                    <th>Versión</th>
+                    <th>Vigencia</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8"
+                            class="text-center py-5 text-muted">
+                            <i class="bi bi-search fs-3 d-block mb-2"></i>
+                            No se encontraron KPI.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@item.Codigo</td>
+                            <td>@item.Nombre</td>
+                            <td>@item.Componente</td>
+                            <td>@item.Periodicidad</td>
+
+                            <td>
+                                @if (item.TieneMetodo)
+                                {
+                                    <span class="app-badge app-badge-success">
+                                        @item.TipoMetodo
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="app-badge app-badge-secondary">
+                                        Pendiente
+                                    </span>
+                                }
+                            </td>
+
+                            <td>
+                                @(item.Version.HasValue
+                                    ? $"v{item.Version.Value}"
+                                    : "-")
+                            </td>
+
+                            <td>
+                                @(item.VigenciaDesde.HasValue
+                                    ? item.VigenciaDesde.Value.ToString("dd/MM/yyyy")
+                                    : "-")
+                            </td>
+
+                            <td class="text-end">
+                                <a asp-action="Configure"
+                                   asp-route-kpiId="@item.KpiId"
+                                   class="btn app-action-btn app-action-edit"
+                                   title="Configurar método"
+                                   aria-label="Configurar método">
+                                    <i class="bi bi-sliders"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    @if (Model.TotalRegistros > 0)
+    {
+        <div class="app-pagination-bar">
+
+            <div class="app-pagination-info">
+                Mostrando @Model.RegistroInicial–@Model.RegistroFinal
+                de @Model.TotalRegistros KPI
+            </div>
+
+            @if (Model.TotalPaginas > 1)
+            {
+                <nav aria-label="Paginación">
+                    <ul class="pagination pagination-sm app-pagination mb-0">
+
+                        <li class="page-item @(Model.PaginaActual <= 1 ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-q="@Model.Busqueda"
+                               asp-route-metodo="@Model.MetodoFiltro"
+                               asp-route-page="@(Model.PaginaActual - 1)">‹</a>
+                        </li>
+
+                        @for (var i = paginaInicial;
+                            i <= paginaFinal;
+                            i++)
+                        {
+                            <li class="page-item @(i == Model.PaginaActual ? "active" : "")">
+                                <a class="page-link"
+                                   asp-action="Index"
+                                   asp-route-q="@Model.Busqueda"
+                                   asp-route-metodo="@Model.MetodoFiltro"
+                                   asp-route-page="@i">@i</a>
+                            </li>
+                        }
+
+                        <li class="page-item @(Model.PaginaActual >= Model.TotalPaginas ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-q="@Model.Busqueda"
+                               asp-route-metodo="@Model.MetodoFiltro"
+                               asp-route-page="@(Model.PaginaActual + 1)">›</a>
+                        </li>
+
+                    </ul>
+                </nav>
+            }
+
+        </div>
+    }
+
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const form = document.getElementById("metodoFilterForm");
+            const page = document.getElementById("page");
+            const q = document.getElementById("q");
+            const metodo = document.getElementById("metodo");
+            let timer;
+
+            metodo.addEventListener("change", function () {
+                page.value = "1";
+                form.submit();
+            });
+
+            q.addEventListener("input", function () {
+                clearTimeout(timer);
+
+                timer = setTimeout(function () {
+                    page.value = "1";
+                    form.submit();
+                }, 450);
+            });
+        });
+    </script>
+}

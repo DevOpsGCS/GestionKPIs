@@ -1,0 +1,703 @@
+@model GestionKPIs.Web.Models.ViewModels.KpiSujetos.KpiSujetoPerfilesIndexViewModel
+
+
+
+@{
+
+    ViewData["Title"] = "Asignación de KPI";
+
+
+
+    var paginaInicial =
+
+        Math.Max(
+
+            1,
+
+            Model.PaginaActual - 2);
+
+
+
+    var paginaFinal =
+
+        Math.Min(
+
+            Model.TotalPaginas,
+
+            Model.PaginaActual + 2);
+
+}
+
+
+
+<div class="app-page-header mb-4">
+
+
+
+    <div>
+
+
+
+        <span class="app-page-kicker">
+
+            Evaluación
+
+        </span>
+
+
+
+        <h1 class="app-page-title">
+
+            Asignación de KPI por sujeto de medición
+
+        </h1>
+
+
+
+        <p class="app-page-subtitle mb-0">
+
+            Selecciona un perfil para configurar los KPI específicos de sus Áreas o Empleados.
+
+        </p>
+
+
+
+    </div>
+
+    <div>
+        <a asp-controller="KpiAreas"
+           asp-action="Index"
+           class="btn app-btn-primary">
+            <i class="bi bi-building me-1"></i>
+            Asignación por área
+        </a>
+    </div>
+
+</div>
+
+
+
+<partial name="_UiMessageModal" />
+
+
+
+<div class="app-card app-card-elevated">
+
+
+
+    <form id="perfilesKpiSujetoFilterForm"
+
+          method="get"
+
+          asp-action="Perfiles">
+
+
+
+        <input id="page"
+
+               name="page"
+
+               type="hidden"
+
+               value="@Model.PaginaActual" />
+
+
+
+        <div class="row g-3 align-items-end mb-4">
+
+
+
+            <div class="col-lg-8">
+
+
+
+                <label for="q"
+
+                       class="form-label app-form-label">
+
+                    Búsqueda
+
+                </label>
+
+
+
+                <input id="q"
+
+                       name="q"
+
+                       value="@Model.Busqueda"
+
+                       class="form-control app-input"
+
+                       autocomplete="off"
+
+                       placeholder="Buscar por código, perfil, esquema o nivel..." />
+
+
+
+            </div>
+
+
+
+            <div class="col-lg-2">
+
+
+
+                <a asp-action="Perfiles"
+
+                   class="btn app-btn-outline w-100">
+
+
+
+                    <i class="bi bi-x-circle me-1"></i>
+
+
+
+                    Limpiar
+
+
+
+                </a>
+
+
+
+            </div>
+
+
+
+            <div class="col-lg-2 text-lg-end">
+
+
+
+                <div class="app-counter-text text-nowrap">
+
+                    @Model.TotalRegistros perfil(es)
+
+                </div>
+
+
+
+            </div>
+
+
+
+        </div>
+
+
+
+    </form>
+
+
+
+    <div class="table-responsive">
+
+
+
+        <table class="table app-table align-middle mb-0">
+
+
+
+            <thead>
+
+
+
+                <tr>
+
+                    <th>Código</th>
+
+                    <th>Perfil</th>
+
+                    <th>Esquema</th>
+
+                    <th>Sujeto</th>
+
+                    <th>Nivel</th>
+
+                    <th>Componentes específicos</th>
+
+                    <th class="text-end">
+
+                        Acciones
+
+                    </th>
+
+                </tr>
+
+
+
+            </thead>
+
+
+
+            <tbody>
+
+
+
+                @if (Model.Items.Count == 0)
+
+                {
+
+                    <tr>
+
+
+
+                        <td colspan="7"
+
+                            class="text-center py-5 text-muted">
+
+
+
+                            <i class="bi bi-search fs-3 d-block mb-2"></i>
+
+
+
+                            No hay perfiles activos con componentes disponibles para KPI específicos por sujeto.
+
+
+
+                        </td>
+
+
+
+                    </tr>
+
+                }
+
+                else
+
+                {
+
+                    foreach (var item in Model.Items)
+
+                    {
+
+                        <tr>
+
+
+
+                            <td class="fw-semibold">
+
+                                @item.Codigo
+
+                            </td>
+
+
+
+                            <td>
+
+                                @item.Nombre
+
+                            </td>
+
+
+
+                            <td>
+
+                                @item.EsquemaNombre
+
+                            </td>
+
+
+
+                            <td>
+
+                                @item.TipoSujeto
+
+                            </td>
+
+
+
+                            <td>
+
+                                @(string.IsNullOrWhiteSpace(
+
+                                    item.NivelNombre)
+
+                                    ? "No aplica"
+
+                                    : item.NivelNombre)
+
+                            </td>
+
+
+
+                            <td>
+
+                                @item.TotalComponentesEspecificos
+
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-controller="PerfilKpis"
+                                   asp-action="Configure"
+                                   asp-route-perfilId="@item.PerfilEvaluacionId"
+                                   class="btn app-action-btn app-action-common"
+                                   title="Configurar KPI comunes"
+                                   aria-label="Configurar KPI comunes">
+                                    <i class="bi bi-people-fill"></i>
+                                </a>
+
+                                <a asp-controller="KpiSujetos"
+                                   asp-action="Index"
+                                   asp-route-perfilId="@item.PerfilEvaluacionId"
+                                   class="btn app-action-btn app-action-configure"
+                                   title="Configurar KPI por sujeto"
+                                   aria-label="Configurar KPI por sujeto">
+                                    <i class="bi bi-gear-fill"></i>
+                                </a>
+                            </td>
+
+
+
+                        </tr>
+
+                    }
+
+                }
+
+
+
+            </tbody>
+
+
+
+        </table>
+
+
+
+    </div>
+
+
+
+    @if (Model.TotalRegistros > 0)
+
+    {
+
+        <div class="app-pagination-bar">
+
+
+
+            <div class="app-pagination-info">
+
+                Mostrando
+
+                @Model.RegistroInicial–@Model.RegistroFinal
+
+                de @Model.TotalRegistros perfiles
+
+            </div>
+
+
+
+            @if (Model.TotalPaginas > 1)
+
+            {
+
+                <nav aria-label="Paginación de perfiles">
+
+
+
+                    <ul class="pagination pagination-sm app-pagination mb-0">
+
+
+
+                        <li class="page-item @(Model.PaginaActual <= 1 ? "disabled" : "")">
+
+
+
+                            <a class="page-link"
+
+                               asp-action="Perfiles"
+
+                               asp-route-q="@Model.Busqueda"
+
+                               asp-route-page="@(Model.PaginaActual - 1)">
+
+                                ‹
+
+                            </a>
+
+
+
+                        </li>
+
+
+
+                        @if (paginaInicial > 1)
+
+                        {
+
+                            <li class="page-item">
+
+
+
+                                <a class="page-link"
+
+                                   asp-action="Perfiles"
+
+                                   asp-route-q="@Model.Busqueda"
+
+                                   asp-route-page="1">
+
+                                    1
+
+                                </a>
+
+
+
+                            </li>
+
+
+
+                            @if (paginaInicial > 2)
+
+                            {
+
+                                <li class="page-item disabled">
+
+                                    <span class="page-link">
+
+                                        …
+
+                                    </span>
+
+                                </li>
+
+                            }
+
+                        }
+
+
+
+                        @for (var i = paginaInicial;
+
+                            i <= paginaFinal;
+
+                            i++)
+
+                        {
+
+                            <li class="page-item @(i == Model.PaginaActual ? "active" : "")">
+
+
+
+                                <a class="page-link"
+
+                                   asp-action="Perfiles"
+
+                                   asp-route-q="@Model.Busqueda"
+
+                                   asp-route-page="@i">
+
+                                    @i
+
+                                </a>
+
+
+
+                            </li>
+
+                        }
+
+
+
+                        @if (paginaFinal <
+
+                            Model.TotalPaginas)
+
+                        {
+
+                            @if (paginaFinal <
+
+                                Model.TotalPaginas - 1)
+
+                            {
+
+                                <li class="page-item disabled">
+
+                                    <span class="page-link">
+
+                                        …
+
+                                    </span>
+
+                                </li>
+
+                            }
+
+
+
+                            <li class="page-item">
+
+
+
+                                <a class="page-link"
+
+                                   asp-action="Perfiles"
+
+                                   asp-route-q="@Model.Busqueda"
+
+                                   asp-route-page="@Model.TotalPaginas">
+
+                                    @Model.TotalPaginas
+
+                                </a>
+
+
+
+                            </li>
+
+                        }
+
+
+
+                        <li class="page-item @(Model.PaginaActual >= Model.TotalPaginas ? "disabled" : "")">
+
+
+
+                            <a class="page-link"
+
+                               asp-action="Perfiles"
+
+                               asp-route-q="@Model.Busqueda"
+
+                               asp-route-page="@(Model.PaginaActual + 1)">
+
+                                ›
+
+                            </a>
+
+
+
+                        </li>
+
+
+
+                    </ul>
+
+
+
+                </nav>
+
+            }
+
+
+
+        </div>
+
+    }
+
+
+
+</div>
+
+
+
+@section Scripts {
+
+
+
+    <script>
+
+
+
+        document.addEventListener(
+
+            "DOMContentLoaded",
+
+            function () {
+
+
+
+                const form =
+
+                    document.getElementById(
+
+                        "perfilesKpiSujetoFilterForm"
+
+                    );
+
+
+
+                const pageInput =
+
+                    document.getElementById(
+
+                        "page"
+
+                    );
+
+
+
+                const searchInput =
+
+                    document.getElementById(
+
+                        "q"
+
+                    );
+
+
+
+                let searchTimer;
+
+
+
+                searchInput.addEventListener(
+
+                    "input",
+
+                    function () {
+
+
+
+                        clearTimeout(
+
+                            searchTimer
+
+                        );
+
+
+
+                        searchTimer =
+
+                            setTimeout(
+
+                                function () {
+
+
+
+                                    pageInput.value =
+
+                                        "1";
+
+
+
+                                    form.submit();
+
+
+
+                                },
+
+                                450
+
+                            );
+
+
+
+                    }
+
+                );
+
+
+
+            }
+
+        );
+
+
+
+    </script>
+
+
+
+}

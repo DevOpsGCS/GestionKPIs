@@ -1,0 +1,209 @@
+@model GestionKPIs.Web.Models.ViewModels.RevisionResultados.RevisionResultadosIndexViewModel
+
+@{
+    ViewData["Title"] = "Revisión de resultados";
+
+    var paginaInicial = Math.Max(1, Model.PaginaActual - 2);
+    var paginaFinal = Math.Min(Model.TotalPaginas, Model.PaginaActual + 2);
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Evaluación</span>
+        <h1 class="app-page-title">Revisión de resultados</h1>
+        <p class="app-page-subtitle mb-0">
+            Selecciona un sujeto para revisar todos sus KPI del período en una sola pantalla.
+        </p>
+    </div>
+
+    <div>
+        <a asp-action="Areas" class="btn app-btn-primary">
+            <i class="bi bi-building me-1"></i>
+            Revisión por área
+        </a>
+    </div>
+</div>
+
+<partial name="_UiMessageModal" />
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">KPI en revisión</div>
+            <div class="app-detail-value fs-5">@Model.TotalEnRevision</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">KPI reenviados</div>
+            <div class="app-detail-value fs-5">@Model.TotalReenviados</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">KPI aprobados</div>
+            <div class="app-detail-value fs-5">@Model.TotalAprobados</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">KPI devueltos</div>
+            <div class="app-detail-value fs-5">@Model.TotalDevueltos</div>
+        </div>
+    </div>
+</div>
+
+<div class="app-card app-card-elevated">
+    <form id="filterForm" method="get" asp-action="Index">
+        <input id="page" type="hidden" name="page" value="@Model.PaginaActual" />
+
+        <div class="row g-3 align-items-end mb-4">
+            <div class="col-lg-6">
+                <label for="q" class="form-label app-form-label">Buscar</label>
+                <input id="q"
+                       name="q"
+                       value="@Model.Busqueda"
+                       class="form-control app-input"
+                       autocomplete="off"
+                       placeholder="Buscar por perfil, sujeto o período..." />
+            </div>
+
+            <div class="col-lg-3">
+                <label for="estado" class="form-label app-form-label">Estado</label>
+                <select id="estado" name="estado" class="form-select app-input">
+                    <option value="Pendientes" selected="@(Model.EstadoFiltro == "Pendientes")">Pendientes de revisión</option>
+                    <option value="EnRevision" selected="@(Model.EstadoFiltro == "EnRevision")">En revisión</option>
+                    <option value="Reenviado" selected="@(Model.EstadoFiltro == "Reenviado")">Reenviados</option>
+                    <option value="Aprobado" selected="@(Model.EstadoFiltro == "Aprobado")">Aprobados</option>
+                    <option value="Devuelto" selected="@(Model.EstadoFiltro == "Devuelto")">Devueltos</option>
+                    <option value="Todos" selected="@(Model.EstadoFiltro == "Todos")">Todos</option>
+                </select>
+            </div>
+
+            <div class="col-lg-2">
+                <a asp-action="Index" class="btn app-btn-outline w-100">Limpiar</a>
+            </div>
+
+            <div class="col-lg-1 text-lg-end">
+                <div class="app-counter-text text-nowrap" title="Sujetos encontrados">
+                    @Model.TotalRegistros
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table app-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Perfil</th>
+                    <th>Sujeto</th>
+                    <th>Período</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="4" class="text-center py-5 text-muted">
+                            No se encontraron sujetos con los filtros seleccionados.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@item.PerfilCodigo</div>
+                                <div class="small text-muted">@item.PerfilNombre</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@item.SujetoCodigo</div>
+                                <div class="small text-muted">@item.SujetoNombre</div>
+                            </td>
+                            <td>@item.PeriodoNombre</td>
+                            <td class="text-end">
+                                <a asp-action="Details"
+                                   asp-route-id="@item.EvaluacionKpiId"
+                                   class="btn app-action-btn app-action-view"
+                                   title="Revisar sujeto"
+                                   aria-label="Revisar sujeto">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalRegistros > 0)
+    {
+        <div class="app-pagination-bar">
+            <div class="app-pagination-info">
+                Mostrando @Model.RegistroInicial–@Model.RegistroFinal de @Model.TotalRegistros sujetos
+            </div>
+
+            @if (Model.TotalPaginas > 1)
+            {
+                <nav aria-label="Paginación">
+                    <ul class="pagination pagination-sm app-pagination mb-0">
+                        <li class="page-item @(Model.PaginaActual <= 1 ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-q="@Model.Busqueda"
+                               asp-route-estado="@Model.EstadoFiltro"
+                               asp-route-page="@(Model.PaginaActual - 1)">‹</a>
+                        </li>
+
+                        @for (var i = paginaInicial; i <= paginaFinal; i++)
+                        {
+                            <li class="page-item @(i == Model.PaginaActual ? "active" : "")">
+                                <a class="page-link"
+                                   asp-action="Index"
+                                   asp-route-q="@Model.Busqueda"
+                                   asp-route-estado="@Model.EstadoFiltro"
+                                   asp-route-page="@i">@i</a>
+                            </li>
+                        }
+
+                        <li class="page-item @(Model.PaginaActual >= Model.TotalPaginas ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-q="@Model.Busqueda"
+                               asp-route-estado="@Model.EstadoFiltro"
+                               asp-route-page="@(Model.PaginaActual + 1)">›</a>
+                        </li>
+                    </ul>
+                </nav>
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const form = document.getElementById("filterForm");
+            const q = document.getElementById("q");
+            const estado = document.getElementById("estado");
+            const page = document.getElementById("page");
+            let timer;
+
+            function submitNow() {
+                page.value = "1";
+                form.submit();
+            }
+
+            estado.addEventListener("change", submitNow);
+            q.addEventListener("input", () => {
+                clearTimeout(timer);
+                timer = setTimeout(submitNow, 450);
+            });
+        })();
+    </script>
+}

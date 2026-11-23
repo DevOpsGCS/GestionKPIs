@@ -1,0 +1,112 @@
+@model GestionKPIs.Web.Models.ViewModels.EvidenciasEvaluacion.EvidenciaEvaluacionManageViewModel
+
+@{
+    ViewData["Title"] = Model.TipoAlcance == "Area" ? "Evidencia del área" : "Evidencia del empleado";
+    var periodoCerrado = !string.Equals(Model.EstadoPeriodo, "Abierto", StringComparison.OrdinalIgnoreCase);
+    var soloLectura = Model.SoloLectura || periodoCerrado;
+    var esArea = string.Equals(Model.TipoAlcance, "Area", StringComparison.OrdinalIgnoreCase);
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Resultados</span>
+        <h1 class="app-page-title">@(esArea ? "Evidencia del área" : "Evidencia del empleado")</h1>
+        <p class="app-page-subtitle mb-0">@Model.SujetoCodigo - @Model.SujetoNombre</p>
+        <div class="small text-muted mt-1">Período: @Model.PeriodoNombre@if (!string.IsNullOrWhiteSpace(Model.AreaNombre) && !esArea) { <span> · Área: @Model.AreaNombre</span> }</div>
+    </div>
+    <div>
+        @if (!string.IsNullOrWhiteSpace(Model.ReturnUrl))
+        {
+            <a href="@Model.ReturnUrl" class="btn app-btn-outline"><i class="bi bi-arrow-left me-1"></i>Volver</a>
+        }
+        else
+        {
+            <a asp-controller="Resultados" asp-action="Index" class="btn app-btn-outline"><i class="bi bi-arrow-left me-1"></i>Volver a resultados</a>
+        }
+    </div>
+</div>
+
+<partial name="_UiMessageModal" />
+
+<div class="alert alert-info border mb-4">
+    <i class="bi bi-info-circle me-1"></i>
+    Esta evidencia pertenece a la <strong>evaluación completa @(esArea ? "del área" : "del empleado")</strong> para el período seleccionado; no se vincula a un KPI individual.
+</div>
+
+@if (periodoCerrado)
+{
+    <div class="alert alert-warning d-flex align-items-start gap-2 mb-4"><i class="bi bi-lock-fill mt-1"></i><div><div class="fw-semibold">Período cerrado</div><div class="small">Las evidencias se muestran en modo consulta.</div></div></div>
+}
+
+@if (!soloLectura)
+{
+    <div class="app-card app-card-elevated mb-4">
+        <h2 class="h5 mb-3">Agregar evidencia</h2>
+        <form asp-action="@(esArea ? "SubirArea" : "SubirEmpleado")" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            @if (esArea) { <input type="hidden" name="areaId" value="@Model.SujetoId" /> }
+            else { <input type="hidden" name="empleadoId" value="@Model.SujetoId" /> }
+            <input type="hidden" name="periodoId" value="@Model.PeriodoId" />
+            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+            <div class="row g-3 align-items-end">
+                <div class="col-lg-5">
+                    <label for="archivo" class="form-label app-form-label">Archivo</label>
+                    <input id="archivo" name="archivo" type="file" class="form-control app-input" required />
+                    <div class="small text-muted mt-1">Máximo 15 MB. PDF, imágenes, Excel, Word, PowerPoint, CSV o TXT.</div>
+                </div>
+                <div class="col-lg-5">
+                    <label for="descripcion" class="form-label app-form-label">Descripción</label>
+                    <input id="descripcion" name="descripcion" maxlength="1000" class="form-control app-input" placeholder="Descripción opcional..." />
+                </div>
+                <div class="col-lg-2">
+                    <button type="submit" class="btn app-btn-primary w-100"><i class="bi bi-paperclip me-1"></i>Adjuntar</button>
+                </div>
+            </div>
+        </form>
+    </div>
+}
+
+<div class="app-card app-card-elevated">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div><h2 class="h5 mb-1">Archivos adjuntos</h2><div class="small text-muted">@Model.Evidencias.Count evidencia(s)</div></div>
+    </div>
+    <div class="table-responsive">
+        <table class="table app-table align-middle mb-0">
+            <thead><tr><th>Archivo</th><th>Descripción</th><th>Tamaño</th><th>Fecha</th><th>Usuario</th><th class="text-end">Acciones</th></tr></thead>
+            <tbody>
+                @if (Model.Evidencias.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center py-5 text-muted"><i class="bi bi-paperclip fs-3 d-block mb-2"></i>No hay evidencias registradas para este período.</td></tr>
+                }
+                else
+                {
+                    foreach (var item in Model.Evidencias)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@item.NombreArchivo</td>
+                            <td>@(string.IsNullOrWhiteSpace(item.Descripcion) ? "-" : item.Descripcion)</td>
+                            <td>@item.TamanoTexto</td>
+                            <td>@item.FechaCreacion.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@(string.IsNullOrWhiteSpace(item.UsuarioCreacion) ? "-" : item.UsuarioCreacion)</td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Descargar" asp-route-id="@item.EvidenciaEvaluacionId" class="btn app-action-btn app-action-view" title="Descargar evidencia" aria-label="Descargar evidencia"><i class="bi bi-download"></i></a>
+                                @if (!soloLectura)
+                                {
+                                    <form asp-action="Eliminar" method="post" class="d-inline" onsubmit="return confirm('¿Desea eliminar esta evidencia?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@item.EvidenciaEvaluacionId" />
+                                        <input type="hidden" name="tipoAlcance" value="@Model.TipoAlcance" />
+                                        <input type="hidden" name="sujetoId" value="@Model.SujetoId" />
+                                        <input type="hidden" name="periodoId" value="@Model.PeriodoId" />
+                                        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                                        <button type="submit" class="btn app-action-btn app-action-return" title="Eliminar evidencia" aria-label="Eliminar evidencia"><i class="bi bi-trash3-fill"></i></button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

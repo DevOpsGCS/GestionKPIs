@@ -1,0 +1,5 @@
+﻿@model GestionKPIs.Web.Models.ViewModels.Seguridad.RolFormViewModel
+@{ ViewData["Title"] = "Nuevo rol"; }
+<div class="app-page-header mb-4"><div><span class="app-page-kicker">Seguridad</span><h1 class="app-page-title">Nuevo rol</h1><p class="app-page-subtitle mb-0">Crea el rol y luego define sus permisos mediante la matriz.</p></div></div>
+<div class="app-card app-card-elevated"><form asp-action="Create" method="post"><partial name="_Form" model="Model" /></form></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

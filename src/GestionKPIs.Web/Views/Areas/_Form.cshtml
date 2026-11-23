@@ -1,0 +1,46 @@
+@model GestionKPIs.Web.Models.ViewModels.Areas.AreaFormViewModel
+
+@Html.ValidationSummary(false, "", new { @class = "text-danger mb-3" })
+@Html.HiddenFor(x => x.AreaId)
+@Html.HiddenFor(x => x.RowVersion)
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <label asp-for="DireccionId" class="form-label app-form-label"></label>
+        <select asp-for="DireccionId" class="form-select app-input">
+            <option value="0">Seleccione una dirección...</option>
+            @foreach (var direccion
+                in Model.Direcciones)
+            {
+                <option value="@direccion.DireccionId">
+                    @direccion.Nombre
+                    @(!direccion.Activo ? " (Inactiva)" : "")
+                </option>
+            }
+        </select>
+        <span asp-validation-for="DireccionId" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Codigo" class="form-label app-form-label"></label>
+        <input asp-for="Codigo" class="form-control app-input" maxlength="30" />
+        <span asp-validation-for="Codigo" class="text-danger"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Nombre" class="form-label app-form-label"></label>
+        <input asp-for="Nombre" class="form-control app-input" maxlength="150" />
+        <span asp-validation-for="Nombre" class="text-danger"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Descripcion" class="form-label app-form-label"></label>
+        <textarea asp-for="Descripcion" class="form-control app-input" rows="4" maxlength="500"></textarea>
+        <span asp-validation-for="Descripcion" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="d-flex justify-content-end gap-2 mt-4">
+    <button type="submit" class="btn app-btn-primary">Guardar</button>
+    <a asp-action="Index" class="btn app-btn-outline">Cancelar</a>
+</div>

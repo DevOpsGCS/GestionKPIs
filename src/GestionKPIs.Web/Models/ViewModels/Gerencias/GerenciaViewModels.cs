@@ -32,6 +32,25 @@ public sealed class GerenciaListItemViewModel
     public string RowVersion { get; set; } = string.Empty;
 }
 
+public sealed class GerenciaIndexViewModel
+{
+    public IReadOnlyList<GerenciaListItemViewModel> Items { get; set; }
+        = Array.Empty<GerenciaListItemViewModel>();
+
+    public string Busqueda { get; set; } = string.Empty;
+    public string Estado { get; set; } = "activos";
+    public int PaginaActual { get; set; } = 1;
+    public int TamanoPagina { get; set; } = 10;
+    public int TotalPaginas { get; set; }
+    public int TotalRegistros { get; set; }
+
+    public int RegistroInicial =>
+        TotalRegistros == 0 ? 0 : ((PaginaActual - 1) * TamanoPagina) + 1;
+
+    public int RegistroFinal =>
+        TotalRegistros == 0 ? 0 : Math.Min(PaginaActual * TamanoPagina, TotalRegistros);
+}
+
 public sealed class GerenciaDetailsViewModel
 {
     public int GerenciaId { get; set; }

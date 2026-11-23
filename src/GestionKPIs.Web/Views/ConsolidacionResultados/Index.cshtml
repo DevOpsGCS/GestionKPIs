@@ -1,0 +1,414 @@
+@using System.Collections.Generic
+@model GestionKPIs.Web.Models.ViewModels.ConsolidacionResultados.ConsolidacionResultadosIndexViewModel
+
+@{
+    ViewData["Title"] = "Consolidación / Resultado de evaluación";
+
+    var paginaInicial = Math.Max(1, Model.PaginaActual - 2);
+    var paginaFinal = Math.Min(Model.TotalPaginas, Model.PaginaActual + 2);
+
+    var evaluacionesPeriodoCerrado =
+        ViewData["EvaluacionesPeriodoCerrado"] as HashSet<int>
+        ?? new HashSet<int>();
+
+    string BadgeEstado(string estado) => estado switch
+    {
+        "Listo" => "text-bg-warning",
+        "Calculada" => "text-bg-primary",
+        "Cerrada" => "text-bg-dark",
+        _ => "text-bg-warning"
+    };
+
+    string TextoEstado(string estado) => estado switch
+    {
+        "Listo" => "Pendiente",
+        "Calculada" => "Calculada",
+        "Cerrada" => "Cerrada",
+        _ => "Pendiente"
+    };
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Evaluación</span>
+        <h1 class="app-page-title">Consolidación / Resultado de evaluación</h1>
+        <p class="app-page-subtitle mb-0">
+            Calcula automáticamente el resultado ponderado cuando todos los KPI del sujeto quedan aprobados.
+        </p>
+    </div>
+</div>
+
+<partial name="_UiMessageModal" />
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Pendientes</div>
+            <div class="app-detail-value fs-5">@Model.TotalPendientes</div>
+            <div class="small text-muted mt-1">Aún tienen KPI pendientes de aprobación o alguna validación por resolver.</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Calculados</div>
+            <div class="app-detail-value fs-5">@Model.TotalCalculados</div>
+            <div class="small text-muted mt-1">El resultado se genera automáticamente al completar la aprobación.</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Bloqueados por período</div>
+            <div class="app-detail-value fs-5">@Model.TotalCerrados</div>
+            <div class="small text-muted mt-1">Sujetos congelados porque su período de evaluación está cerrado.</div>
+        </div>
+    </div>
+</div>
+
+<div class="app-card app-card-elevated">
+    <form id="filterForm" method="get" asp-action="Index">
+        <input id="page" type="hidden" name="page" value="@Model.PaginaActual" />
+
+        <div class="row g-3 align-items-end mb-3">
+            <div class="col-lg-3">
+                <label for="tipoVista" class="form-label app-form-label">Tipo Vista</label>
+                <select id="tipoVista" class="form-select app-input">
+                    <option value="Empleado" selected>Por empleado</option>
+                    <option value="Area">Por área</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="row g-3 align-items-end mb-4">
+            <div class="col-lg-6">
+                <label for="q" class="form-label app-form-label">Buscar</label>
+                <input id="q"
+                       name="q"
+                       value="@Model.Busqueda"
+                       class="form-control app-input"
+                       autocomplete="off"
+                       placeholder="Buscar por perfil, sujeto o período..." />
+            </div>
+
+            <div class="col-lg-3">
+                <label for="estado" class="form-label app-form-label">Estado</label>
+                <select id="estado" name="estado" class="form-select app-input">
+                    <option value="Todos" selected="@(Model.EstadoFiltro == "Todos")">Todos</option>
+                    <option value="Pendiente" selected="@(Model.EstadoFiltro == "Pendiente")">Pendientes</option>
+                    <option value="Calculada" selected="@(Model.EstadoFiltro == "Calculada")">Calculados</option>
+                </select>
+            </div>
+
+            <div class="col-lg-2">
+                <a asp-action="Index" class="btn app-btn-outline w-100">Limpiar</a>
+            </div>
+
+            <div class="col-lg-1 text-lg-end">
+                <div class="app-counter-text text-nowrap" title="Sujetos encontrados">
+                    @Model.TotalRegistros
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table app-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Perfil</th>
+                    <th>Sujeto</th>
+                    <th>Período</th>
+                    <th class="text-center">Aprobación KPI</th>
+                    <th class="text-center">Estado</th>
+                    <th class="text-end">Nota final</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            No se encontraron evaluaciones con los filtros seleccionados.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model.Items)
+                    {
+                        var periodoCerrado =
+                            evaluacionesPeriodoCerrado.Contains(item.EvaluacionKpiId);
+
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@item.PerfilCodigo</div>
+                                <div class="small text-muted">@item.PerfilNombre</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@item.SujetoCodigo</div>
+                                <div class="small text-muted">@item.SujetoNombre</div>
+                            </td>
+                            <td>@item.PeriodoNombre</td>
+                            <td class="text-center">
+                                <span class="fw-semibold">@item.KpisAprobados / @item.TotalKpis</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge rounded-pill @BadgeEstado(item.Estado)">
+                                    @TextoEstado(item.Estado)
+                                </span>
+                                @if (periodoCerrado)
+                                {
+                                    <div class="small text-muted mt-1">
+                                        <i class="bi bi-lock-fill me-1"></i>Período cerrado
+                                    </div>
+                                }
+                            </td>
+                            <td class="text-end fw-semibold">
+                                @(item.NotaFinal.HasValue
+                                    ? $"{item.NotaFinal.Value:N2}%"
+                                    : "-")
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Details"
+                                   asp-route-id="@item.EvaluacionKpiId"
+                                   class="btn app-action-btn app-action-view"
+                                   title="Ver consolidación"
+                                   aria-label="Ver consolidación">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+
+                                @if (!periodoCerrado &&
+                                     item.TotalKpis > 0 &&
+                                     item.KpisAprobados == item.TotalKpis &&
+                                     item.Estado != "Cerrada")
+                                {
+                                    <button type="button"
+                                            class="btn app-action-btn app-action-view"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#revisionModal-@item.EvaluacionKpiId"
+                                            title="Enviar a revisión"
+                                            aria-label="Enviar a revisión">
+                                        <i class="bi bi-arrow-repeat"></i>
+                                    </button>
+                                }
+
+                                @if (!periodoCerrado && item.KpisAprobados > 0 && item.Estado != "Cerrada")
+                                {
+                                    <button type="button"
+                                            class="btn app-action-btn app-action-edit"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#borradorModal-@item.EvaluacionKpiId"
+                                            title="Enviar a borrador"
+                                            aria-label="Enviar a borrador">
+                                        <i class="bi bi-arrow-counterclockwise"></i>
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @foreach (var item in Model.Items.Where(x =>
+        !evaluacionesPeriodoCerrado.Contains(x.EvaluacionKpiId) &&
+        x.TotalKpis > 0 &&
+        x.KpisAprobados == x.TotalKpis &&
+        x.Estado != "Cerrada"))
+    {
+        <div class="modal fade"
+             id="revisionModal-@item.EvaluacionKpiId"
+             tabindex="-1"
+             aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <form method="post" asp-action="EnviarARevision">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden"
+                               name="EvaluacionKpiId"
+                               value="@item.EvaluacionKpiId" />
+
+                        <div class="modal-header">
+                            <div>
+                                <h5 class="modal-title">Enviar evaluación a revisión</h5>
+                                <div class="small text-muted">
+                                    @item.SujetoCodigo - @item.SujetoNombre
+                                </div>
+                            </div>
+                            <button type="button"
+                                    class="btn-close"
+                                    data-bs-dismiss="modal"
+                                    aria-label="Cerrar"></button>
+                        </div>
+
+                        <div class="modal-body">
+                            <p class="fw-semibold mb-2">
+                                ¿Confirma que desea revertir la aprobación y enviar la evaluación nuevamente a revisión?
+                            </p>
+                            <p class="text-muted small mb-2">
+                                Los resultados capturados, variables, respuestas y evidencias se conservarán.
+                                Únicamente se revertirá la aprobación para que el aprobador pueda revisar y aprobar nuevamente los KPI.
+                            </p>
+                            @if (item.Estado == "Calculada")
+                            {
+                                <div class="alert alert-info mb-0 py-2">
+                                    La nota consolidada actual se eliminará. Cuando todos los KPI vuelvan a quedar aprobados, el sistema la calculará automáticamente otra vez.
+                                </div>
+                            }
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="button"
+                                    class="btn app-btn-outline"
+                                    data-bs-dismiss="modal">
+                                Cancelar
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-arrow-repeat me-1"></i>
+                                Enviar a revisión
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+
+    @foreach (var item in Model.Items.Where(x =>
+        !evaluacionesPeriodoCerrado.Contains(x.EvaluacionKpiId) &&
+        x.KpisAprobados > 0 &&
+        x.Estado != "Cerrada"))
+    {
+        <div class="modal fade"
+             id="borradorModal-@item.EvaluacionKpiId"
+             tabindex="-1"
+             aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <form method="post" asp-action="EnviarABorrador">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden"
+                               name="EvaluacionKpiId"
+                               value="@item.EvaluacionKpiId" />
+
+                        <div class="modal-header">
+                            <div>
+                                <h5 class="modal-title">Enviar evaluación a borrador</h5>
+                                <div class="small text-muted">
+                                    @item.SujetoCodigo - @item.SujetoNombre
+                                </div>
+                            </div>
+                            <button type="button"
+                                    class="btn-close"
+                                    data-bs-dismiss="modal"
+                                    aria-label="Cerrar"></button>
+                        </div>
+
+                        <div class="modal-body">
+                            <p class="fw-semibold mb-2">
+                                ¿Confirma que desea devolver toda la evaluación a borrador?
+                            </p>
+                            <p class="text-muted small mb-2">
+                                Todos los KPI del sujeto y período volverán a estado Borrador, incluso los ya aprobados.
+                                El usuario podrá corregirlos y deberá enviarlos nuevamente a revisión.
+                            </p>
+                            @if (item.Estado == "Calculada")
+                            {
+                                <div class="alert alert-warning mb-0 py-2">
+                                    El resultado consolidado calculado será eliminado y se calculará automáticamente después de la nueva aprobación.
+                                </div>
+                            }
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="button"
+                                    class="btn app-btn-outline"
+                                    data-bs-dismiss="modal">
+                                Cancelar
+                            </button>
+                            <button type="submit"
+                                    class="btn btn-warning">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                Enviar a borrador
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (Model.TotalRegistros > 0)
+    {
+        <div class="app-pagination-bar">
+            <div class="app-pagination-info">
+                Mostrando @Model.RegistroInicial–@Model.RegistroFinal de @Model.TotalRegistros evaluaciones
+            </div>
+
+            @if (Model.TotalPaginas > 1)
+            {
+                <nav aria-label="Paginación">
+                    <ul class="pagination pagination-sm app-pagination mb-0">
+                        <li class="page-item @(Model.PaginaActual <= 1 ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-q="@Model.Busqueda"
+                               asp-route-estado="@Model.EstadoFiltro"
+                               asp-route-page="@(Model.PaginaActual - 1)">‹</a>
+                        </li>
+
+                        @for (var i = paginaInicial; i <= paginaFinal; i++)
+                        {
+                            <li class="page-item @(i == Model.PaginaActual ? "active" : "")">
+                                <a class="page-link"
+                                   asp-action="Index"
+                                   asp-route-q="@Model.Busqueda"
+                                   asp-route-estado="@Model.EstadoFiltro"
+                                   asp-route-page="@i">@i</a>
+                            </li>
+                        }
+
+                        <li class="page-item @(Model.PaginaActual >= Model.TotalPaginas ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-q="@Model.Busqueda"
+                               asp-route-estado="@Model.EstadoFiltro"
+                               asp-route-page="@(Model.PaginaActual + 1)">›</a>
+                        </li>
+                    </ul>
+                </nav>
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const form = document.getElementById("filterForm");
+            const q = document.getElementById("q");
+            const estado = document.getElementById("estado");
+            const page = document.getElementById("page");
+            const tipoVista = document.getElementById("tipoVista");
+            let timer;
+
+            tipoVista?.addEventListener("change", () => {
+                if (tipoVista.value === "Area") {
+                    window.location.href = '@Url.Action("Index", "ConsolidacionAreas")';
+                }
+            });
+
+            function submitNow() {
+                page.value = "1";
+                form.submit();
+            }
+
+            estado.addEventListener("change", submitNow);
+            q.addEventListener("input", () => {
+                clearTimeout(timer);
+                timer = setTimeout(submitNow, 450);
+            });
+        })();
+    </script>
+}

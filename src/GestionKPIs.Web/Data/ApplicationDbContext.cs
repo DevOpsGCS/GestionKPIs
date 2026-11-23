@@ -59,6 +59,12 @@ public class ApplicationDbContext : DbContext
     public DbSet<FormulaVariable> FormulaVariables =>
         Set<FormulaVariable>();
 
+    public DbSet<KpiMetodoEscalaOpcion> KPIsMetodosEscalaOpciones =>
+    Set<KpiMetodoEscalaOpcion>();
+
+    public DbSet<KpiMetodoFormulaToken> KPIsMetodosFormulaTokens =>
+    Set<KpiMetodoFormulaToken>();
+
     public DbSet<KpiMeta> KPIsMetas =>
         Set<KpiMeta>();
 
@@ -475,37 +481,7 @@ public class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<Kpi>(entity =>
         {
-            entity.ToTable(
-                "KPIs",
-                table =>
-                {
-                    table.HasCheckConstraint(
-                        "CK_KPIs_Evidencia",
-                        """
-                        [RequiereEvidencia] = 0
-                        OR [PermiteEvidencia] = 1
-                        """
-                    );
-
-                    table.HasCheckConstraint(
-                        "CK_KPIs_Ambito",
-                        """
-                        (
-                            ([Ambito] = 'Organizacion'
-                             AND [DireccionId] IS NULL
-                             AND [AreaId] IS NULL)
-                            OR
-                            ([Ambito] = 'Direccion'
-                             AND [DireccionId] IS NOT NULL
-                             AND [AreaId] IS NULL)
-                            OR
-                            ([Ambito] = 'Area'
-                             AND [DireccionId] IS NOT NULL
-                             AND [AreaId] IS NOT NULL)
-                        )
-                        """
-                    );
-                });
+            entity.ToTable("KPIs");
 
             entity.HasKey(x => x.KpiId);
 
@@ -527,31 +503,17 @@ public class ApplicationDbContext : DbContext
                 .HasConversion<string>()
                 .HasMaxLength(20);
 
-            entity.Property(x => x.Ambito)
-                .HasConversion<string>()
-                .HasMaxLength(20)
-                .IsRequired();
-
             entity.Property(x => x.RowVersion)
                 .IsRowVersion();
 
-            entity.HasIndex(x => new
-            {
-                x.Ambito,
-                x.DireccionId,
-                x.AreaId,
-                x.Codigo
-            })
-            .IsUnique();
+            entity.HasIndex(x => x.Codigo)
+                .IsUnique();
+                
+            entity.HasIndex(x => x.ComponenteEvaluacionId);
 
-            entity.HasOne(x => x.Direccion)
+            entity.HasOne(x => x.ComponenteEvaluacion)
                 .WithMany()
-                .HasForeignKey(x => x.DireccionId)
-                .OnDelete(DeleteBehavior.NoAction);
-
-            entity.HasOne(x => x.Area)
-                .WithMany()
-                .HasForeignKey(x => x.AreaId)
+                .HasForeignKey(x => x.ComponenteEvaluacionId)
                 .OnDelete(DeleteBehavior.NoAction);
         });
 
@@ -571,9 +533,11 @@ public class ApplicationDbContext : DbContext
                         """
                         (
                             ([TipoSujeto] = 'Area'
+                             AND [AreaId] IS NOT NULL
                              AND [EmpleadoId] IS NULL)
                             OR
                             ([TipoSujeto] = 'Empleado'
+                             AND [AreaId] IS NULL
                              AND [EmpleadoId] IS NOT NULL)
                         )
                         """
@@ -586,6 +550,20 @@ public class ApplicationDbContext : DbContext
                         OR [VigenciaHasta] >= [VigenciaDesde]
                         """
                     );
+
+                    table.HasCheckConstraint(
+                        "CK_KPIsSujetosMedicion_PerfilPeso",
+                        """
+                        (
+                            ([PerfilComponenteId] IS NULL
+                             AND [PesoPct] IS NULL)
+                            OR
+                            ([PerfilComponenteId] IS NOT NULL
+                             AND [PesoPct] > 0
+                             AND [PesoPct] <= 100)
+                        )
+                        """
+                    );
                 });
 
             entity.HasKey(x =>
@@ -595,6 +573,9 @@ public class ApplicationDbContext : DbContext
                 .HasConversion<string>()
                 .HasMaxLength(20)
                 .IsRequired();
+
+            entity.Property(x => x.PesoPct)
+                .HasPrecision(9, 4);
 
             entity.Property(x => x.UsuarioCreacion)
                 .HasMaxLength(150);
@@ -607,13 +588,31 @@ public class ApplicationDbContext : DbContext
 
             entity.HasIndex(x => new
             {
+                x.PerfilComponenteId,
                 x.KpiId,
-                x.TipoSujeto,
                 x.AreaId,
+                x.VigenciaDesde
+            })
+            .IsUnique()
+            .HasFilter(
+                "[TipoSujeto] = 'Area' " +
+                "AND [PerfilComponenteId] IS NOT NULL " +
+                "AND [AreaId] IS NOT NULL"
+            );
+
+            entity.HasIndex(x => new
+            {
+                x.PerfilComponenteId,
+                x.KpiId,
                 x.EmpleadoId,
                 x.VigenciaDesde
             })
-            .IsUnique();
+            .IsUnique()
+            .HasFilter(
+                "[TipoSujeto] = 'Empleado' " +
+                "AND [PerfilComponenteId] IS NOT NULL " +
+                "AND [EmpleadoId] IS NOT NULL"
+            );
 
             entity.HasIndex(x => new
             {
@@ -624,6 +623,11 @@ public class ApplicationDbContext : DbContext
             entity.HasOne(x => x.Kpi)
                 .WithMany()
                 .HasForeignKey(x => x.KpiId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.PerfilComponente)
+                .WithMany()
+                .HasForeignKey(x => x.PerfilComponenteId)
                 .OnDelete(DeleteBehavior.NoAction);
 
             entity.HasOne(x => x.Area)
@@ -756,6 +760,69 @@ public class ApplicationDbContext : DbContext
                 .OnDelete(DeleteBehavior.NoAction);
         });
 
+        // =================================================
+        // ESCALA EN METODOS KPI
+        // =================================================
+
+        modelBuilder.Entity<KpiMetodoEscalaOpcion>(entity =>
+        {
+            entity.ToTable(
+                "KPIsMetodosEscalaOpciones",
+                table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_KPIsMetodosEscalaOpciones_Porcentaje",
+                        "[PorcentajeCumplimiento] >= 0 AND [PorcentajeCumplimiento] <= 999.99"
+                    );
+
+                    table.HasCheckConstraint(
+                        "CK_KPIsMetodosEscalaOpciones_Orden",
+                        "[Orden] > 0"
+                    );
+                });
+
+            entity.HasKey(x =>
+                x.KpiMetodoEscalaOpcionId);
+
+            entity.Property(x => x.Codigo)
+                .HasMaxLength(50)
+                .IsRequired();
+
+            entity.Property(x => x.Etiqueta)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            entity.Property(x => x.PorcentajeCumplimiento)
+                .HasPrecision(9, 2);
+
+            entity.Property(x => x.UsuarioCreacion)
+                .HasMaxLength(150);
+
+            entity.Property(x => x.UsuarioModificacion)
+                .HasMaxLength(150);
+
+            entity.Property(x => x.RowVersion)
+                .IsRowVersion();
+
+            entity.HasIndex(x => new
+            {
+                x.KpiMetodoId,
+                x.Codigo
+            })
+            .IsUnique();
+
+            entity.HasIndex(x => new
+            {
+                x.KpiMetodoId,
+                x.Orden
+            })
+            .IsUnique();
+
+            entity.HasOne(x => x.KpiMetodo)
+                .WithMany()
+                .HasForeignKey(x => x.KpiMetodoId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
 
         // =================================================
         // PREGUNTAS
@@ -850,6 +917,92 @@ public class ApplicationDbContext : DbContext
                 .OnDelete(DeleteBehavior.NoAction);
         });
 
+        // =================================================
+        // METODOS FÓRMULA TOKEN
+        // =================================================
+
+        modelBuilder.Entity<KpiMetodoFormulaToken>(entity =>
+        {
+            entity.ToTable(
+                "KPIsMetodosFormulaTokens",
+                table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_KPIsMetodosFormulaTokens_Orden",
+                        "[Orden] > 0"
+                    );
+
+                    table.HasCheckConstraint(
+                        "CK_KPIsMetodosFormulaTokens_Tipo",
+                        """
+                        (
+                            [TipoToken] = 'Variable'
+                            AND [FormulaVariableId] IS NOT NULL
+                            AND [Operador] IS NULL
+                            AND [ValorConstante] IS NULL
+                            AND [TipoConstante] IS NULL
+                        )
+                        OR
+                        (
+                            [TipoToken] = 'Operador'
+                            AND [FormulaVariableId] IS NULL
+                            AND [Operador] IN ('+', '-', '*', '/', '(', ')')
+                            AND [ValorConstante] IS NULL
+                            AND [TipoConstante] IS NULL
+                        )
+                        OR
+                        (
+                            [TipoToken] = 'Constante'
+                            AND [FormulaVariableId] IS NULL
+                            AND [Operador] IS NULL
+                            AND [ValorConstante] IS NOT NULL
+                            AND [ValorConstante] >= 0
+                            AND [TipoConstante] IN ('Numero', 'Porcentaje')
+                            AND (
+                                [TipoConstante] <> 'Porcentaje'
+                                OR [ValorConstante] <= 999.99
+                            )
+                        )
+                        """
+                    );
+                });
+
+            entity.HasKey(x =>
+                x.KpiMetodoFormulaTokenId);
+
+            entity.Property(x => x.TipoToken)
+                .HasMaxLength(20)
+                .IsRequired();
+
+            entity.Property(x => x.Operador)
+                .HasMaxLength(2);
+
+            entity.Property(x => x.ValorConstante)
+                .HasPrecision(18, 6);
+
+            entity.Property(x => x.TipoConstante)
+                .HasMaxLength(20);
+
+            entity.HasIndex(x => new
+            {
+                x.KpiMetodoId,
+                x.Orden
+            })
+            .IsUnique();
+
+            entity.HasIndex(x =>
+                x.FormulaVariableId);
+
+            entity.HasOne(x => x.KpiMetodo)
+                .WithMany()
+                .HasForeignKey(x => x.KpiMetodoId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.FormulaVariable)
+                .WithMany()
+                .HasForeignKey(x => x.FormulaVariableId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
 
         // =================================================
         // METAS
@@ -861,6 +1014,10 @@ public class ApplicationDbContext : DbContext
                 "KPIsMetas",
                 table =>
                 {
+                    // SQL Server no permite OUTPUT directo en tablas con triggers habilitados.
+                    // Esta tabla tiene TR_KPIsMetas_BloqueoPeriodoCerrado.
+                    table.UseSqlOutputClause(false);
+
                     table.HasCheckConstraint(
                         "CK_KPIsMetas_Vigencia",
                         """
@@ -868,11 +1025,50 @@ public class ApplicationDbContext : DbContext
                         OR [VigenciaHasta] >= [VigenciaDesde]
                         """
                     );
+
+                    // Permite temporalmente registros antiguos que todavía
+                    // no tengan sujeto/período, pero obliga consistencia
+                    // para todas las nuevas metas del modelo.
+                    table.HasCheckConstraint(
+                        "CK_KPIsMetas_SujetoPeriodo",
+                        """
+                        (
+                            [PerfilComponenteId] IS NULL
+                            AND [PeriodoId] IS NULL
+                            AND [TipoSujeto] IS NULL
+                            AND [AreaId] IS NULL
+                            AND [EmpleadoId] IS NULL
+                        )
+                        OR
+                        (
+                            [PerfilComponenteId] IS NOT NULL
+                            AND [PeriodoId] IS NOT NULL
+                            AND
+                            (
+                                (
+                                    [TipoSujeto] = 'Area'
+                                    AND [AreaId] IS NOT NULL
+                                    AND [EmpleadoId] IS NULL
+                                )
+                                OR
+                                (
+                                    [TipoSujeto] = 'Empleado'
+                                    AND [AreaId] IS NULL
+                                    AND [EmpleadoId] IS NOT NULL
+                                )
+                            )
+                        )
+                        """
+                    );
                 });
 
             entity.HasKey(x => x.KpiMetaId);
 
             entity.Property(x => x.TipoComparacion)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            entity.Property(x => x.TipoSujeto)
                 .HasConversion<string>()
                 .HasMaxLength(20);
 
@@ -891,19 +1087,105 @@ public class ApplicationDbContext : DbContext
             entity.Property(x => x.RowVersion)
                 .IsRowVersion();
 
+            // El índice antiguo único (KpiId + Version) ya NO sirve,
+            // porque un mismo KPI tendrá metas para muchos sujetos/períodos.
+            entity.HasIndex(x => x.KpiId);
+
+            // Historial de versiones por Área.
             entity.HasIndex(x => new
             {
+                x.PerfilComponenteId,
                 x.KpiId,
+                x.PeriodoId,
+                x.AreaId,
                 x.Version
             })
-            .IsUnique();
+            .IsUnique()
+            .HasFilter(
+                "[TipoSujeto] = 'Area' " +
+                "AND [PerfilComponenteId] IS NOT NULL " +
+                "AND [PeriodoId] IS NOT NULL " +
+                "AND [AreaId] IS NOT NULL"
+            );
+
+            // Historial de versiones por Empleado.
+            entity.HasIndex(x => new
+            {
+                x.PerfilComponenteId,
+                x.KpiId,
+                x.PeriodoId,
+                x.EmpleadoId,
+                x.Version
+            })
+            .IsUnique()
+            .HasFilter(
+                "[TipoSujeto] = 'Empleado' " +
+                "AND [PerfilComponenteId] IS NOT NULL " +
+                "AND [PeriodoId] IS NOT NULL " +
+                "AND [EmpleadoId] IS NOT NULL"
+            );
+
+            // Solo puede existir UNA meta activa para la combinación
+            // Área + componente + KPI + período.
+            entity.HasIndex(x => new
+            {
+                x.PerfilComponenteId,
+                x.KpiId,
+                x.PeriodoId,
+                x.AreaId
+            })
+            .IsUnique()
+            .HasFilter(
+                "[Activo] = 1 " +
+                "AND [TipoSujeto] = 'Area' " +
+                "AND [PerfilComponenteId] IS NOT NULL " +
+                "AND [PeriodoId] IS NOT NULL " +
+                "AND [AreaId] IS NOT NULL"
+            );
+
+            // Solo puede existir UNA meta activa para la combinación
+            // Empleado + componente + KPI + período.
+            entity.HasIndex(x => new
+            {
+                x.PerfilComponenteId,
+                x.KpiId,
+                x.PeriodoId,
+                x.EmpleadoId
+            })
+            .IsUnique()
+            .HasFilter(
+                "[Activo] = 1 " +
+                "AND [TipoSujeto] = 'Empleado' " +
+                "AND [PerfilComponenteId] IS NOT NULL " +
+                "AND [PeriodoId] IS NOT NULL " +
+                "AND [EmpleadoId] IS NOT NULL"
+            );
 
             entity.HasOne(x => x.Kpi)
                 .WithMany()
                 .HasForeignKey(x => x.KpiId)
                 .OnDelete(DeleteBehavior.NoAction);
-        });
 
+            entity.HasOne(x => x.PerfilComponente)
+                .WithMany()
+                .HasForeignKey(x => x.PerfilComponenteId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.Periodo)
+                .WithMany()
+                .HasForeignKey(x => x.PeriodoId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.Area)
+                .WithMany()
+                .HasForeignKey(x => x.AreaId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.Empleado)
+                .WithMany()
+                .HasForeignKey(x => x.EmpleadoId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
 
         // =================================================
         // PERIODOS
@@ -951,9 +1233,35 @@ public class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<EvaluacionKpi>(entity =>
         {
-            entity.ToTable("EvaluacionesKPIs");
+            entity.ToTable(
+                "EvaluacionesKPIs",
+                table =>
+                {
+                    // Esta tabla tiene TR_EvaluacionesKPIs_BloqueoPeriodoCerrado.
+                    table.UseSqlOutputClause(false);
+
+                    table.HasCheckConstraint(
+                        "CK_EvaluacionesKPIs_Sujeto",
+                        """
+                        (
+                            ([TipoSujeto] = 'Area'
+                            AND [AreaId] IS NOT NULL
+                            AND [EmpleadoId] IS NULL)
+                            OR
+                            ([TipoSujeto] = 'Empleado'
+                            AND [EmpleadoId] IS NOT NULL
+                            AND [AreaId] IS NULL)
+                        )
+                        """
+                    );
+                });
 
             entity.HasKey(x => x.EvaluacionKpiId);
+
+            entity.Property(x => x.TipoSujeto)
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsRequired();
 
             entity.Property(x => x.Estado)
                 .HasConversion<string>()
@@ -971,23 +1279,73 @@ public class ApplicationDbContext : DbContext
             entity.Property(x => x.RowVersion)
                 .IsRowVersion();
 
-            // Un KPI solamente puede tener una evaluación
-            // oficial por período.
+
+            // =====================================================
+            // UNA EVALUACIÓN POR KPI + SUJETO + PERÍODO
+            // =====================================================
+
             entity.HasIndex(x => new
             {
-                x.KpiSujetoMedicionId,
-                x.PeriodoId
+                x.PerfilComponenteId,
+                x.KpiId,
+                x.PeriodoId,
+                x.AreaId
             })
-            .IsUnique();
+            .IsUnique()
+            .HasFilter(
+                "[TipoSujeto] = 'Area' AND [AreaId] IS NOT NULL"
+            );
+
+            entity.HasIndex(x => new
+            {
+                x.PerfilComponenteId,
+                x.KpiId,
+                x.PeriodoId,
+                x.EmpleadoId
+            })
+            .IsUnique()
+            .HasFilter(
+                "[TipoSujeto] = 'Empleado' AND [EmpleadoId] IS NOT NULL"
+            );
+
+            entity.HasIndex(x => x.KpiSujetoMedicionId);
 
             entity.HasIndex(x => x.Estado);
 
-            entity.HasOne(x =>
-                x.KpiSujetoMedicion)
-            .WithMany()
-            .HasForeignKey(x =>
-                x.KpiSujetoMedicionId)
-            .OnDelete(DeleteBehavior.NoAction);
+
+            // =====================================================
+            // CONTEXTO DE LA EVALUACIÓN
+            // =====================================================
+
+            entity.HasOne(x => x.PerfilComponente)
+                .WithMany()
+                .HasForeignKey(x => x.PerfilComponenteId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.Kpi)
+                .WithMany()
+                .HasForeignKey(x => x.KpiId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.Area)
+                .WithMany()
+                .HasForeignKey(x => x.AreaId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.Empleado)
+                .WithMany()
+                .HasForeignKey(x => x.EmpleadoId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(x => x.KpiSujetoMedicion)
+                .WithMany()
+                .HasForeignKey(x => x.KpiSujetoMedicionId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+
+            // =====================================================
+            // VERSIÓN EXACTA USADA EN LA EVALUACIÓN
+            // =====================================================
 
             entity.HasOne(x => x.Periodo)
                 .WithMany()
@@ -1003,6 +1361,11 @@ public class ApplicationDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(x => x.KpiMetaId)
                 .OnDelete(DeleteBehavior.NoAction);
+
+
+            // =====================================================
+            // CONSERVAR AQUÍ LAS FK DE USUARIO QUE YA TIENES
+            // =====================================================
 
             entity.HasOne(x => x.ResponsableUsuario)
                 .WithMany()
@@ -1027,7 +1390,7 @@ public class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<EncuestaRespuesta>(entity =>
         {
-            entity.ToTable("EncuestaRespuestas");
+            entity.ToTable("EncuestaRespuestas", table => table.UseSqlOutputClause(false));
 
             entity.HasKey(x => x.EncuestaRespuestaId);
 
@@ -1073,7 +1436,7 @@ public class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<FormulaValor>(entity =>
         {
-            entity.ToTable("FormulaValores");
+            entity.ToTable("FormulaValores", table => table.UseSqlOutputClause(false));
 
             entity.HasKey(x => x.FormulaValorId);
 
@@ -1110,7 +1473,7 @@ public class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<Revision>(entity =>
         {
-            entity.ToTable("Revisiones");
+            entity.ToTable("Revisiones", table => table.UseSqlOutputClause(false));
 
             entity.HasKey(x => x.RevisionId);
 
@@ -1153,7 +1516,7 @@ public class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<Evidencia>(entity =>
         {
-            entity.ToTable("Evidencias");
+            entity.ToTable("Evidencias", table => table.UseSqlOutputClause(false));
 
             entity.HasKey(x => x.EvidenciaId);
 
@@ -1627,6 +1990,10 @@ public class ApplicationDbContext : DbContext
                 "EvaluacionesConsolidadas",
                 table =>
                 {
+                    // Esta tabla tiene TR_EvaluacionesConsolidadas_BloqueoPeriodoCerrado.
+                    // EF debe evitar OUTPUT sin INTO al insertar/actualizar/eliminar.
+                    table.UseSqlOutputClause(false);
+
                     table.HasCheckConstraint(
                         "CK_EvaluacionesConsolidadas_Sujeto",
                         """
@@ -1719,7 +2086,8 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<EvaluacionConsolidadaComponente>(entity =>
         {
             entity.ToTable(
-                "EvaluacionesConsolidadasComponentes");
+                "EvaluacionesConsolidadasComponentes",
+                table => table.UseSqlOutputClause(false));
 
             entity.HasKey(x =>
                 x.EvaluacionConsolidadaComponenteId);

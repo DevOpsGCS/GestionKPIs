@@ -576,3 +576,62 @@ textarea.app-input {
     align-items: center;
     gap: 5px;
 }
+
+/* ==========================================================
+   PAGINACIÓN
+   ========================================================== */
+
+.app-pagination-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+
+    border-top: 1px solid #e5e7eb;
+}
+
+.app-pagination-info {
+    color: #667085;
+    font-size: 0.88rem;
+}
+
+.app-pagination .page-link {
+    min-width: 32px;
+    height: 32px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    color: #173B63;
+    background: #ffffff;
+
+    border-color: #d9e0ea;
+}
+
+.app-pagination .page-link:hover {
+    color: #ffffff;
+    background: #1F4C7D;
+    border-color: #1F4C7D;
+}
+
+.app-pagination .page-item.active .page-link {
+    color: #ffffff;
+    background: #173B63;
+    border-color: #173B63;
+}
+
+.app-pagination .page-item.disabled .page-link {
+    color: #98a2b3;
+    background: #f8f9fa;
+}
+
+@media (max-width: 767.98px) {
+    .app-pagination-bar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

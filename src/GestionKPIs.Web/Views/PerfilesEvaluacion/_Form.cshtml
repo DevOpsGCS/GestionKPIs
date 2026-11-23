@@ -1,0 +1,490 @@
+@model GestionKPIs.Web.Models.ViewModels.PerfilesEvaluacion.PerfilEvaluacionFormViewModel
+
+@Html.ValidationSummary(
+    false,
+    "",
+    new { @class = "text-danger mb-3" })
+
+@Html.HiddenFor(
+    x => x.PerfilEvaluacionId)
+
+@Html.HiddenFor(
+    x => x.RowVersion)
+
+<div class="row g-4">
+
+    <div class="col-md-6">
+
+        <label asp-for="EsquemaEvaluacionId"
+               class="form-label app-form-label">
+        </label>
+
+        <select asp-for="EsquemaEvaluacionId"
+                class="form-select app-input">
+
+            <option value="">
+                Seleccione un esquema...
+            </option>
+
+            @foreach (var esquema in
+                Model.Esquemas)
+            {
+                <option value="@esquema.Id">
+                    @esquema.Nombre
+                    @(!esquema.Activo ? " (Inactivo)" : "")
+                </option>
+            }
+
+        </select>
+
+        <span asp-validation-for="EsquemaEvaluacionId"
+              class="text-danger">
+        </span>
+
+    </div>
+
+    <div class="col-md-6">
+
+        <label class="form-label app-form-label">
+            Sujeto de evaluación
+        </label>
+
+        <input type="text"
+               class="form-control app-input"
+               value="Empleado"
+               readonly />
+
+        <input asp-for="TipoSujeto"
+               id="tipoSujetoForm"
+               type="hidden"
+               value="Empleado" />
+
+        <div class="form-text">
+            Los perfiles de evaluación se administran definitivamente por empleado.
+            Las operaciones por área conservan el perfil individual de cada empleado.
+        </div>
+
+    </div>
+
+    <div id="nivelContainer"
+         class="col-md-6">
+
+        <label asp-for="NivelOrganizacionalId"
+               class="form-label app-form-label">
+        </label>
+
+        <select asp-for="NivelOrganizacionalId"
+                id="nivelOrganizacionalIdForm"
+                class="form-select app-input">
+
+            <option value="">
+                Seleccione un nivel...
+            </option>
+
+            @foreach (var nivel in
+                Model.Niveles)
+            {
+                <option value="@nivel.Id">
+                    @nivel.Nombre
+                    @(!nivel.Activo ? " (Inactivo)" : "")
+                </option>
+            }
+
+        </select>
+
+        <span asp-validation-for="NivelOrganizacionalId"
+              class="text-danger">
+        </span>
+
+    </div>
+
+    <div class="col-md-3">
+
+        <label asp-for="Codigo"
+               class="form-label app-form-label">
+        </label>
+
+        <input asp-for="Codigo"
+               class="form-control app-input"
+               maxlength="50" />
+
+        <span asp-validation-for="Codigo"
+              class="text-danger">
+        </span>
+
+    </div>
+
+    <div class="col-md-9">
+
+        <label asp-for="Nombre"
+               class="form-label app-form-label">
+        </label>
+
+        <input asp-for="Nombre"
+               class="form-control app-input"
+               maxlength="200" />
+
+        <span asp-validation-for="Nombre"
+              class="text-danger">
+        </span>
+
+    </div>
+
+    <div class="col-12">
+
+        <label asp-for="Descripcion"
+               class="form-label app-form-label">
+        </label>
+
+        <textarea asp-for="Descripcion"
+                  class="form-control app-input"
+                  rows="3"
+                  maxlength="1000"></textarea>
+
+        <span asp-validation-for="Descripcion"
+              class="text-danger">
+        </span>
+
+    </div>
+
+</div>
+
+<div class="mt-4">
+
+    <div class="d-flex justify-content-between align-items-end gap-3 mb-3">
+
+        <div>
+
+            <h3 class="app-section-title mb-1">
+                Ponderación de componentes
+            </h3>
+
+            <div class="text-muted small">
+                Distribuye el 100% de la nota total. Un componente con 0% no formará parte del perfil.
+            </div>
+
+        </div>
+
+        <div class="perfil-total-box">
+
+            <span class="perfil-total-label">
+                Total
+            </span>
+
+            <strong id="ponderacionTotal"
+                    class="perfil-total-value">
+                0%
+            </strong>
+
+        </div>
+
+    </div>
+
+    <div class="table-responsive perfil-componentes-table">
+
+        <table class="table app-table align-middle mb-0">
+
+            <thead>
+                <tr>
+                    <th style="width: 90px;">
+                        Orden
+                    </th>
+                    <th>
+                        Componente
+                    </th>
+                    <th style="width: 220px;">
+                        Ponderación (%)
+                    </th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @for (var i = 0;
+                    i < Model.Componentes.Count;
+                    i++)
+                {
+                    <tr>
+
+                        <td>
+                            @Model.Componentes[i].Orden
+                        </td>
+
+                        <td>
+
+                            <div class="fw-semibold">
+                                @Model.Componentes[i].Nombre
+                            </div>
+
+                            @if (!Model.Componentes[i].ComponenteActivo)
+                            {
+                                <div class="small text-danger">
+                                    Componente inactivo
+                                </div>
+                            }
+
+                            <input asp-for="Componentes[i].ComponenteEvaluacionId"
+                                   type="hidden" />
+
+                            <input asp-for="Componentes[i].Codigo"
+                                   type="hidden" />
+
+                            <input asp-for="Componentes[i].Nombre"
+                                   type="hidden" />
+
+                            <input asp-for="Componentes[i].Orden"
+                                   type="hidden" />
+
+                            <input asp-for="Componentes[i].ComponenteActivo"
+                                   type="hidden" />
+
+                        </td>
+
+                        <td>
+
+                            <div class="input-group">
+
+                                <input asp-for="Componentes[i].PesoPct"
+                                       asp-format="{0:0.00}"
+                                       type="number"
+                                       min="0"
+                                       max="100"
+                                       step="any"
+                                       inputmode="decimal"
+                                       class="form-control app-input js-peso-componente"
+                                       disabled="@(!Model.Componentes[i].ComponenteActivo)" />
+
+                                <span class="input-group-text">
+                                    %
+                                </span>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<div class="d-flex justify-content-end gap-2 mt-4">
+
+    <button type="submit"
+            class="btn app-btn-primary">
+        Guardar
+    </button>
+
+    <a asp-action="Index"
+       class="btn app-btn-outline">
+        Cancelar
+    </a>
+
+</div>
+
+<style>
+
+    .perfil-total-box {
+        min-width: 125px;
+        padding: 0.7rem 1rem;
+        border: 1px solid #d9e0ea;
+        border-radius: 10px;
+        background: #ffffff;
+        text-align: right;
+    }
+
+    .perfil-total-label {
+        display: block;
+        color: #667085;
+        font-size: 0.78rem;
+    }
+
+    .perfil-total-value {
+        display: block;
+        color: #b42318;
+        font-size: 1.35rem;
+        line-height: 1.2;
+    }
+
+    .perfil-total-box.is-valid {
+        border-color: #a6e1c5;
+        background: #f0fff7;
+    }
+
+    .perfil-total-box.is-valid
+    .perfil-total-value {
+        color: #067647;
+    }
+
+    .perfil-componentes-table {
+        border: 1px solid #e3e8ef;
+        border-radius: 8px;
+    }
+
+</style>
+
+<script>
+
+    document.addEventListener(
+        "DOMContentLoaded",
+        function () {
+
+            const tipoSujeto =
+                document.getElementById(
+                    "tipoSujetoForm"
+                );
+
+            const nivelContainer =
+                document.getElementById(
+                    "nivelContainer"
+                );
+
+            const nivelSelect =
+                document.getElementById(
+                    "nivelOrganizacionalIdForm"
+                );
+
+            const pesos =
+                document.querySelectorAll(
+                    ".js-peso-componente"
+                );
+
+            const totalElement =
+                document.getElementById(
+                    "ponderacionTotal"
+                );
+
+            const totalBox =
+                totalElement.closest(
+                    ".perfil-total-box"
+                );
+
+            function actualizarNivel() {
+
+                const esEmpleado =
+                    tipoSujeto.value ===
+                        "Empleado";
+
+                nivelContainer.style.display =
+                    esEmpleado
+                        ? ""
+                        : "none";
+
+                nivelSelect.disabled =
+                    !esEmpleado;
+
+                if (!esEmpleado) {
+                    nivelSelect.value = "";
+                }
+
+            }
+
+            function actualizarTotal() {
+
+                let total = 0;
+
+                pesos.forEach(
+                    function (input) {
+
+                        if (input.disabled) {
+                            return;
+                        }
+
+                        const value =
+                            parseFloat(
+                                input.value
+                            );
+
+                        if (!Number.isNaN(
+                            value))
+                        {
+                            total += value;
+                        }
+
+                    }
+                );
+
+                const totalRedondeado =
+                    Math.round(
+                        total * 100
+                    ) / 100;
+
+                totalElement.textContent =
+                    totalRedondeado
+                        .toLocaleString(
+                            "es-SV",
+                            {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            }
+                        )
+                    + "%";
+
+                if (Math.abs(
+                    totalRedondeado - 100
+                ) < 0.005)
+                {
+                    totalBox.classList.add(
+                        "is-valid"
+                    );
+                }
+                else
+                {
+                    totalBox.classList.remove(
+                        "is-valid"
+                    );
+                }
+
+            }
+
+            tipoSujeto.addEventListener(
+                "change",
+                actualizarNivel
+            );
+
+            pesos.forEach(
+                function (input) {
+
+                    input.addEventListener(
+                        "input",
+                        actualizarTotal
+                    );
+
+                    input.addEventListener(
+                        "blur",
+                        function () {
+
+                            if (input.value === "") {
+                                return;
+                            }
+
+                            const value =
+                                parseFloat(
+                                    input.value
+                                );
+
+                            if (!Number.isNaN(value)) {
+                                input.value =
+                                    value.toFixed(2);
+                            }
+
+                            actualizarTotal();
+
+                        }
+                    );
+
+                }
+            );
+
+            actualizarNivel();
+            actualizarTotal();
+
+        }
+    );
+
+</script>

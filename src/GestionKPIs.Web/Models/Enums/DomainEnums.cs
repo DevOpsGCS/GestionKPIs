@@ -21,7 +21,9 @@ public enum TipoSujetoMedicion
 public enum TipoMetodoKpi
 {
     Encuesta = 1,
-    Formula = 2
+    Formula = 2,
+    Manual = 3,
+    Checklist = 4
 }
 
 public enum TipoComparacionMeta

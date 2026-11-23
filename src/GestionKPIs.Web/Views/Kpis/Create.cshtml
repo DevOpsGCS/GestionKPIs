@@ -1,0 +1,33 @@
+@model GestionKPIs.Web.Models.ViewModels.Kpis.KpiFormViewModel
+
+@{
+    ViewData["Title"] = "KPI";
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Indicadores</span>
+
+        <h1 class="app-page-title">
+            Nuevo KPI
+        </h1>
+
+        <p class="app-page-subtitle mb-0">
+            Registra un indicador en el catálogo general para luego asociarlo a componentes y sujetos de medición.
+        </p>
+    </div>
+</div>
+
+<div class="app-card app-card-elevated">
+    <form asp-action="Create"
+          method="post">
+
+        <partial name="_Form"
+                 model="Model" />
+
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

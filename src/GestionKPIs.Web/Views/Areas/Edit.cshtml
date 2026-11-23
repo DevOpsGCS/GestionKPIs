@@ -1,0 +1,25 @@
+@model GestionKPIs.Web.Models.ViewModels.Areas.AreaFormViewModel
+
+@{
+    ViewData["Title"] = "Áreas";
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Organización</span>
+        <h1 class="app-page-title">Editar área</h1>
+        <p class="app-page-subtitle mb-0">
+            Actualiza la información principal del área y su dirección asociada.
+        </p>
+    </div>
+</div>
+
+<div class="app-card app-card-elevated">
+    <form asp-action="Edit" asp-route-id="@Model.AreaId" method="post">
+        <partial name="_Form" model="Model" />
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

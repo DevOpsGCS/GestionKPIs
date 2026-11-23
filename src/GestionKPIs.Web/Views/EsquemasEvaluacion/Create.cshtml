@@ -1,0 +1,25 @@
+@model GestionKPIs.Web.Models.ViewModels.EsquemasEvaluacion.EsquemaEvaluacionFormViewModel
+
+@{
+    ViewData["Title"] = "Esquemas de evaluación";
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Evaluación</span>
+        <h1 class="app-page-title">Nuevo esquema de evaluación</h1>
+        <p class="app-page-subtitle mb-0">
+            Define una versión de la metodología y el período durante el cual será aplicable.
+        </p>
+    </div>
+</div>
+
+<div class="app-card app-card-elevated">
+    <form asp-action="Create" method="post">
+        <partial name="_Form" model="Model" />
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

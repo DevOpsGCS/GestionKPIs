@@ -1,0 +1,6 @@
+@model GestionKPIs.Web.Models.ViewModels.ObjetivosEstrategicos.ObjetivoEstrategicoFormViewModel
+@{ViewData["Title"]="Objetivos Estratégicos";}<div class="app-page-header mb-4"><div><span class="app-page-kicker">Estrategia</span><h1 class="app-page-title">Nuevo objetivo estratégico</h1><p class="app-page-subtitle mb-0">Registra el objetivo estratégico y la perspectiva del Balanced Scorecard a la que pertenece.</p></div></div><div class="app-card app-card-elevated"><form asp-action="Create" method="post"><partial name="_Form" model="Model"/></form></div>
+@section Scripts
+{
+<partial name="_ValidationScriptsPartial"/>
+}

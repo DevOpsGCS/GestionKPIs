@@ -50,7 +50,7 @@ public static class DbInitializer
         var componenteObjetivos =
             await GetOrCreateComponenteAsync(
                 context,
-                codigo: "OBJ_ORG",
+                codigo: "ORG",
                 nombre: "Objetivos Organizacionales",
                 descripcion:
                     "Componente asociado al cumplimiento de los objetivos organizacionales y sus KPI.",
@@ -60,20 +60,20 @@ public static class DbInitializer
         var componenteIndividual =
             await GetOrCreateComponenteAsync(
                 context,
-                codigo: "EVAL_INDIV",
-                nombre: "Evaluación Individual",
+                codigo: "IND",
+                nombre: "Objetivos Individuales",
                 descripcion:
-                    "Componente correspondiente a la evaluación individual del empleado.",
+                    "Componente correspondiente a los KPI de objetivos individuales.",
                 orden: 2
             );
 
-        var componenteClima =
+        var componenteAptitudes =
             await GetOrCreateComponenteAsync(
                 context,
-                codigo: "CLIMA",
-                nombre: "Clima Organizacional",
+                codigo: "APT",
+                nombre: "Evaluación de Aptitudes",
                 descripcion:
-                    "Componente correspondiente a los KPI de clima organizacional.",
+                    "Componente correspondiente a los KPI de evaluación de aptitudes.",
                 orden: 3
             );
 
@@ -93,47 +93,7 @@ public static class DbInitializer
             );
 
         // =====================================================
-        // 4. PERFIL ÁREA 2026
-        // =====================================================
-
-        var perfilArea2026 =
-            await GetOrCreatePerfilAsync(
-                context,
-                esquema2026.EsquemaEvaluacionId,
-                codigo: "AREA-2026",
-                nombre: "Evaluación por Área 2026",
-                descripcion:
-                    "Perfil de evaluación utilizado para medición a nivel de área.",
-                tipoSujeto: TipoSujetoMedicion.Area,
-                nivelOrganizacionalId: null
-            );
-
-        await GetOrCreatePerfilComponenteAsync(
-            context,
-            perfilArea2026.PerfilEvaluacionId,
-            componenteObjetivos.ComponenteEvaluacionId,
-            pesoPct: 70m,
-            orden: 1
-        );
-
-        await GetOrCreatePerfilComponenteAsync(
-            context,
-            perfilArea2026.PerfilEvaluacionId,
-            componenteIndividual.ComponenteEvaluacionId,
-            pesoPct: 25m,
-            orden: 2
-        );
-
-        await GetOrCreatePerfilComponenteAsync(
-            context,
-            perfilArea2026.PerfilEvaluacionId,
-            componenteClima.ComponenteEvaluacionId,
-            pesoPct: 5m,
-            orden: 3
-        );
-
-        // =====================================================
-        // 5. ESQUEMA 2027
+        // 4. ESQUEMA 2027
         // =====================================================
 
         var esquema2027 =
@@ -147,139 +107,17 @@ public static class DbInitializer
                 vigenciaHasta: new DateOnly(2027, 12, 31)
             );
 
-        // =====================================================
-        // 6. PERFIL N1
-        // 70% Objetivos / 25% Individual / 5% Clima
-        // =====================================================
-
-        var perfilN1 =
-            await GetOrCreatePerfilAsync(
-                context,
-                esquema2027.EsquemaEvaluacionId,
-                codigo: "N1-2027",
-                nombre: "Nivel N1 - Directores",
-                descripcion:
-                    "Perfil de evaluación para empleados de nivel N1.",
-                tipoSujeto: TipoSujetoMedicion.Empleado,
-                nivelOrganizacionalId:
-                    nivelN1.NivelOrganizacionalId
-            );
-
-        await GetOrCreatePerfilComponenteAsync(
-            context,
-            perfilN1.PerfilEvaluacionId,
-            componenteObjetivos.ComponenteEvaluacionId,
-            70m,
-            1
-        );
-
-        await GetOrCreatePerfilComponenteAsync(
-            context,
-            perfilN1.PerfilEvaluacionId,
-            componenteIndividual.ComponenteEvaluacionId,
-            25m,
-            2
-        );
-
-        await GetOrCreatePerfilComponenteAsync(
-            context,
-            perfilN1.PerfilEvaluacionId,
-            componenteClima.ComponenteEvaluacionId,
-            5m,
-            3
-        );
-
-        // =====================================================
-        // 7. PERFIL N2
-        // 60% Objetivos / 35% Individual / 5% Clima
-        // =====================================================
-
-        var perfilN2 =
-            await GetOrCreatePerfilAsync(
-                context,
-                esquema2027.EsquemaEvaluacionId,
-                codigo: "N2-2027",
-                nombre: "Nivel N2 - Gerentes y Jefes",
-                descripcion:
-                    "Perfil de evaluación para empleados de nivel N2.",
-                tipoSujeto: TipoSujetoMedicion.Empleado,
-                nivelOrganizacionalId:
-                    nivelN2.NivelOrganizacionalId
-            );
-
-        await GetOrCreatePerfilComponenteAsync(
-            context,
-            perfilN2.PerfilEvaluacionId,
-            componenteObjetivos.ComponenteEvaluacionId,
-            60m,
-            1
-        );
-
-        await GetOrCreatePerfilComponenteAsync(
-            context,
-            perfilN2.PerfilEvaluacionId,
-            componenteIndividual.ComponenteEvaluacionId,
-            35m,
-            2
-        );
-
-        await GetOrCreatePerfilComponenteAsync(
-            context,
-            perfilN2.PerfilEvaluacionId,
-            componenteClima.ComponenteEvaluacionId,
-            5m,
-            3
-        );
-
-        // =====================================================
-        // 8. PERFIL N3
-        // 50% Objetivos / 45% Individual / 5% Clima
-        // =====================================================
-
-        var perfilN3 =
-            await GetOrCreatePerfilAsync(
-                context,
-                esquema2027.EsquemaEvaluacionId,
-                codigo: "N3-2027",
-                nombre: "Nivel N3 - Administrativo y Operativo",
-                descripcion:
-                    "Perfil de evaluación para empleados de nivel N3.",
-                tipoSujeto: TipoSujetoMedicion.Empleado,
-                nivelOrganizacionalId:
-                    nivelN3.NivelOrganizacionalId
-            );
-
-        await GetOrCreatePerfilComponenteAsync(
-            context,
-            perfilN3.PerfilEvaluacionId,
-            componenteObjetivos.ComponenteEvaluacionId,
-            50m,
-            1
-        );
-
-        await GetOrCreatePerfilComponenteAsync(
-            context,
-            perfilN3.PerfilEvaluacionId,
-            componenteIndividual.ComponenteEvaluacionId,
-            45m,
-            2
-        );
-
-        await GetOrCreatePerfilComponenteAsync(
-            context,
-            perfilN3.PerfilEvaluacionId,
-            componenteClima.ComponenteEvaluacionId,
-            5m,
-            3
-        );
-
         await context.SaveChangesAsync();
 
         // =====================================================
-        // 9. SEGURIDAD
+        // 5. SEGURIDAD
         // =====================================================
 
         await SecuritySeed.InitializeAsync(context);
+        
+        await EmployeeSecuritySeed.InitializeAsync(context);
+
+        await EvaluationCatalogSecuritySeed.InitializeAsync(context);
     }
 
     // =========================================================

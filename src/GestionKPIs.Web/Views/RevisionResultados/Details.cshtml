@@ -1,0 +1,610 @@
+﻿@model GestionKPIs.Web.Models.ViewModels.RevisionResultados.RevisionResultadoDetalleViewModel
+
+@{
+    ViewData["Title"] = "Revisar sujeto";
+    var periodoCerrado = ViewData["PeriodoCerrado"] as bool? ?? false;
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Revisión</span>
+        <h1 class="app-page-title">Revisar sujeto</h1>
+        <p class="app-page-subtitle mb-0">
+            Revisa y decide cada KPI correspondiente al sujeto seleccionado.
+        </p>
+    </div>
+
+    <div>
+        <a asp-action="Index" class="btn app-btn-outline">
+            <i class="bi bi-arrow-left me-1"></i>
+            Volver a bandeja
+        </a>
+    </div>
+</div>
+
+<partial name="_UiMessageModal" />
+
+<div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+@if (periodoCerrado)
+{
+    <div class="alert alert-warning d-flex align-items-start gap-2 mb-4">
+        <i class="bi bi-lock-fill mt-1"></i>
+        <div>
+            <div class="fw-semibold">Período cerrado</div>
+            <div class="small">
+                Los resultados se muestran en modo consulta. No es posible aprobar, devolver ni modificar el flujo hasta reabrir el período.
+            </div>
+        </div>
+    </div>
+}
+
+<form id="bulkApproveForm"
+      method="post"
+      asp-action="AprobarSeleccion"
+      class="d-none">
+    @Html.AntiForgeryToken()
+    <input type="hidden"
+           name="ReferenciaEvaluacionKpiId"
+           value="@Model.EvaluacionKpiId" />
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Perfil</div>
+            <div class="app-detail-value">@Model.PerfilCodigo</div>
+            <div class="small text-muted mt-1">@Model.PerfilNombre</div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Sujeto</div>
+            <div class="app-detail-value">@Model.SujetoCodigo</div>
+            <div class="small text-muted mt-1">@Model.SujetoNombre</div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Período</div>
+            <div class="app-detail-value">@Model.PeriodoNombre</div>
+            <div class="small text-muted mt-1">@Model.Periodicidad</div>
+        </div>
+    </div>
+</div>
+
+<div class="app-card app-card-elevated">
+    <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap mb-3">
+        <div>
+            <h2 class="h5 mb-1">Resultados del sujeto</h2>
+            <div class="small text-muted">@Model.Kpis.Count KPI en el período seleccionado</div>
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap">
+            <a asp-controller="EvidenciasEvaluacion"
+               asp-action="Revision"
+               asp-route-id="@Model.EvaluacionKpiId"
+               asp-route-returnUrl="@returnUrl"
+               class="btn app-btn-outline">
+                <i class="bi bi-paperclip me-1"></i>
+                Evidencias de evaluación
+            </a>
+
+        @if (!periodoCerrado && Model.Kpis.Any(x => x.PuedeRevisar))
+        {
+            <button type="button"
+                    id="approveSelectionButton"
+                    class="btn btn-success"
+                    data-bs-toggle="modal"
+                    data-bs-target="#aprobarSeleccionModal"
+                    disabled>
+                <i class="bi bi-check2-square me-1"></i>
+                Aprobar selección
+                <span id="selectedKpiCount" class="badge text-bg-light ms-1">0</span>
+            </button>
+        }
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table app-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 48px;">
+                        @if (!periodoCerrado && Model.Kpis.Any(x => x.PuedeRevisar))
+                        {
+                            <input type="checkbox"
+                                   id="selectAllKpis"
+                                   class="form-check-input"
+                                   title="Seleccionar todos los KPI pendientes"
+                                   aria-label="Seleccionar todos los KPI pendientes" />
+                        }
+                        else
+                        {
+                            <input type="checkbox"
+                                   class="form-check-input"
+                                   aria-label="Sin KPI pendientes para seleccionar"
+                                   disabled />
+                        }
+                    </th>
+                    <th>KPI</th>
+                    <th>Meta</th>
+                    <th class="text-end">Resultado</th>
+                    <th class="text-end">Cumplimiento</th>
+                    <th class="text-center">Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Kpis.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            No se encontraron KPI para este sujeto y período.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model.Kpis)
+                    {
+                        <tr>
+                            <td class="text-center">
+                                @if (!periodoCerrado && item.PuedeRevisar)
+                                {
+                                    <input type="checkbox"
+                                           class="form-check-input kpi-selection-checkbox"
+                                           name="EvaluacionKpiIds"
+                                           value="@item.EvaluacionKpiId"
+                                           form="bulkApproveForm"
+                                           aria-label="Seleccionar @item.KpiCodigo para aprobación" />
+                                }
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@item.KpiCodigo - @item.KpiNombre</div>
+                                <div class="small text-muted">@item.ComponenteNombre</div>
+                            </td>
+                            <td>@item.MetaTexto</td>
+                            <td class="text-end fw-semibold">
+                                @item.ResultadoCalculado.ToString("N2")
+                                @if (!string.IsNullOrWhiteSpace(item.UnidadResultado))
+                                {
+                                    <span>@item.UnidadResultado</span>
+                                }
+                            </td>
+                            <td class="text-end fw-semibold">@item.PorcentajeCumplimiento.ToString("N2")%</td>
+                            <td class="text-center">
+                                @if (item.Estado == "EnRevision")
+                                {
+                                    <span class="badge rounded-pill text-bg-warning">En revisión</span>
+                                }
+                                else if (item.Estado == "Reenviado")
+                                {
+                                    <span class="badge rounded-pill text-bg-info">Reenviado</span>
+                                }
+                                else if (item.Estado == "Aprobado")
+                                {
+                                    <span class="app-badge app-badge-success">Aprobado</span>
+                                }
+                                else if (item.Estado == "DevueltoCorreccion" || item.Estado == "Devuelto")
+                                {
+                                    <span class="badge rounded-pill text-bg-danger">Devuelto</span>
+                                }
+                                else
+                                {
+                                    <span class="app-badge app-badge-secondary">@item.Estado</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+
+                                <button type="button"
+                                        class="btn app-action-btn app-action-view"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#detalleModal-@item.EvaluacionKpiId"
+                                        title="Ver detalle del resultado"
+                                        aria-label="Ver detalle del resultado">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+
+                                @if (!periodoCerrado && item.PuedeRevisar)
+                                {
+                                    <button type="button"
+                                            class="btn app-action-btn app-action-approve"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#aprobarModal-@item.EvaluacionKpiId"
+                                            title="Aprobar"
+                                            aria-label="Aprobar">
+                                        <i class="bi bi-check-circle-fill"></i>
+                                    </button>
+
+                                    <button type="button"
+                                            class="btn app-action-btn app-action-return"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#devolverModal-@item.EvaluacionKpiId"
+                                            title="Devolver para corrección"
+                                            aria-label="Devolver para corrección">
+                                        <i class="bi bi-arrow-counterclockwise"></i>
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (!periodoCerrado && Model.Kpis.Any(x => x.PuedeRevisar))
+{
+    <div class="modal fade"
+         id="aprobarSeleccionModal"
+         tabindex="-1"
+         aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title">Aprobar KPI seleccionados</h5>
+                        <div class="small text-muted">@Model.SujetoCodigo - @Model.SujetoNombre</div>
+                    </div>
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Cerrar"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="fs-3 text-success">
+                            <i class="bi bi-check2-square"></i>
+                        </div>
+                        <div>
+                            <p class="mb-1 fw-semibold">
+                                ¿Confirma que desea aprobar los KPI seleccionados?
+                            </p>
+                            <p class="mb-0 text-muted small">
+                                Se aprobarán <strong><span id="selectedKpiCountModal">0</span> KPI</strong> que continúen pendientes de revisión.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn app-btn-outline"
+                            data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                            form="bulkApproveForm"
+                            id="confirmBulkApproveButton"
+                            class="btn btn-success">
+                        <i class="bi bi-check-circle me-1"></i>
+                        Confirmar aprobación
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@foreach (var item in Model.Kpis)
+{
+    <div class="modal fade"
+         id="detalleModal-@item.EvaluacionKpiId"
+         tabindex="-1"
+         aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title">Detalle del resultado</h5>
+                        <div class="small text-muted">@item.KpiCodigo - @item.KpiNombre</div>
+                    </div>
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <div class="app-card app-card-elevated h-100">
+                                <div class="app-detail-label">Método</div>
+                                <div class="app-detail-value">@item.MetodoNombre</div>
+                                <div class="small text-muted mt-1">@item.TipoMetodo</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="app-card app-card-elevated h-100">
+                                <div class="app-detail-label">Meta</div>
+                                <div class="app-detail-value">@item.MetaTexto</div>
+                                <div class="small text-muted mt-1">Cumplimiento: @item.PorcentajeCumplimiento.ToString("N2")%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(item.ComentarioResponsable))
+                    {
+                        <div class="alert alert-light border mb-3">
+                            <div class="fw-semibold mb-1">Comentario del responsable</div>
+                            <div>@item.ComentarioResponsable</div>
+                        </div>
+                    }
+
+                    @if (item.EsEncuestaOChecklist)
+                    {
+                        <div class="mb-3">
+                            <h6 class="mb-2">Respuestas capturadas</h6>
+                            <div class="table-responsive">
+                                <table class="table app-table align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Pregunta / criterio</th>
+                                            <th class="text-center">Peso</th>
+                                            <th class="text-center">Respuesta</th>
+                                            <th class="text-end">Aporte</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var pregunta in item.Preguntas)
+                                        {
+                                            <tr>
+                                                <td>@pregunta.Pregunta</td>
+                                                <td class="text-center">@(pregunta.PesoPct.HasValue ? $"{pregunta.PesoPct.Value:N2}%" : "-")</td>
+                                                <td class="text-center">@(pregunta.ValorRespuesta.HasValue ? $"{pregunta.ValorRespuesta.Value:N2}%" : "-")</td>
+                                                <td class="text-end">@(pregunta.AportePonderado.HasValue ? pregunta.AportePonderado.Value.ToString("N2") : "-")</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    }
+                    else if (item.EsFormula)
+                    {
+                        <div class="mb-3">
+                            <h6 class="mb-2">Variables utilizadas</h6>
+                            @if (!string.IsNullOrWhiteSpace(item.FormulaExpresion))
+                            {
+                                <div class="alert alert-light border mb-3">
+                                    <div class="fw-semibold mb-1">Fórmula</div>
+                                    <code>@item.FormulaExpresion</code>
+                                </div>
+                            }
+
+                            <div class="table-responsive">
+                                <table class="table app-table align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Código</th>
+                                            <th>Variable</th>
+                                            <th class="text-end">Valor</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @if (item.Variables.Count == 0)
+                                        {
+                                            <tr>
+                                                <td colspan="3" class="text-center py-4 text-muted">
+                                                    No se encontraron variables registradas para este resultado.
+                                                </td>
+                                            </tr>
+                                        }
+                                        else
+                                        {
+                                            @foreach (var variable in item.Variables)
+                                            {
+                                                <tr>
+                                                    <td class="fw-semibold">@variable.Codigo</td>
+                                                    <td>@variable.Nombre</td>
+                                                    <td class="text-end">@(variable.Valor.HasValue ? variable.Valor.Value.ToString("N2") : "-")</td>
+                                                </tr>
+                                            }
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    }
+                    else if (item.EsEscala)
+                    {
+                        <div class="app-card app-card-elevated mb-3">
+                            <div class="app-detail-label">Valor seleccionado</div>
+                            <div class="app-detail-value">
+                                @(item.EscalaSeleccionada.HasValue ? $"{item.EscalaSeleccionada.Value:N2}%" : "-")
+                            </div>
+                            <div class="small text-muted mt-1">
+                                El porcentaje seleccionado en la escala corresponde al resultado calculado del KPI.
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="app-card app-card-elevated mb-3">
+                            <div class="app-detail-label">Valor capturado</div>
+                            <div class="app-detail-value">
+                                @(item.ResultadoCapturado.HasValue ? item.ResultadoCapturado.Value.ToString("N2") : "-")
+                                @if (!string.IsNullOrWhiteSpace(item.UnidadResultado))
+                                {
+                                    <span>@item.UnidadResultado</span>
+                                }
+                            </div>
+                            <div class="small text-muted mt-1">
+                                Resultado final calculado: @item.ResultadoCalculado.ToString("N2") @item.UnidadResultado
+                            </div>
+                        </div>
+                    }
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="app-card app-card-elevated h-100">
+                                <div class="app-detail-label">Resultado calculado</div>
+                                <div class="app-detail-value">
+                                    @item.ResultadoCalculado.ToString("N2")
+                                    @if (!string.IsNullOrWhiteSpace(item.UnidadResultado))
+                                    {
+                                        <span>@item.UnidadResultado</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="app-card app-card-elevated h-100">
+                                <div class="app-detail-label">% de cumplimiento</div>
+                                <div class="app-detail-value">@item.PorcentajeCumplimiento.ToString("N2")%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    if (item.PuedeRevisar)
+    {
+        <div class="modal fade"
+             id="aprobarModal-@item.EvaluacionKpiId"
+             tabindex="-1"
+             aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <form method="post" asp-action="Aprobar">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden"
+                               name="EvaluacionKpiId"
+                               value="@item.EvaluacionKpiId" />
+
+                        <div class="modal-header">
+                            <div>
+                                <h5 class="modal-title">Aprobar resultado</h5>
+                                <div class="small text-muted">@item.KpiCodigo - @item.KpiNombre</div>
+                            </div>
+                            <button type="button"
+                                    class="btn-close"
+                                    data-bs-dismiss="modal"
+                                    aria-label="Cerrar"></button>
+                        </div>
+
+                        <div class="modal-body">
+                            <p class="mb-1 fw-semibold">¿Confirma que desea aprobar este KPI?</p>
+                            <p class="mb-0 text-muted small">
+                                El resultado quedará marcado como aprobado para el sujeto evaluado.
+                            </p>
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="button"
+                                    class="btn app-btn-outline"
+                                    data-bs-dismiss="modal">
+                                Cancelar
+                            </button>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-circle me-1"></i>
+                                Confirmar aprobación
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade"
+             id="devolverModal-@item.EvaluacionKpiId"
+             tabindex="-1"
+             aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <form method="post" asp-action="Devolver">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden"
+                               name="EvaluacionKpiId"
+                               value="@item.EvaluacionKpiId" />
+
+                        <div class="modal-header">
+                            <div>
+                                <h5 class="modal-title">Devolver para corrección</h5>
+                                <div class="small text-muted">@item.KpiCodigo - @item.KpiNombre</div>
+                            </div>
+                            <button type="button"
+                                    class="btn-close"
+                                    data-bs-dismiss="modal"
+                                    aria-label="Cerrar"></button>
+                        </div>
+
+                        <div class="modal-body">
+                            <p class="mb-3">
+                                Indica al responsable qué debe corregir antes de reenviar este KPI.
+                            </p>
+
+                            <label for="Comentario-@item.EvaluacionKpiId"
+                                   class="form-label app-form-label">
+                                Observaciones o comentarios
+                            </label>
+                            <textarea id="Comentario-@item.EvaluacionKpiId"
+                                      name="Comentario"
+                                      class="form-control app-input"
+                                      rows="4"
+                                      maxlength="2000"
+                                      required
+                                      placeholder="Describe claramente la corrección requerida..."></textarea>
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="button"
+                                    class="btn app-btn-outline"
+                                    data-bs-dismiss="modal">
+                                Cancelar
+                            </button>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                Confirmar devolución
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const selectAll = document.getElementById("selectAllKpis");
+        const checkboxes = Array.from(document.querySelectorAll(".kpi-selection-checkbox"));
+        const approveButton = document.getElementById("approveSelectionButton");
+        const countBadge = document.getElementById("selectedKpiCount");
+        const countModal = document.getElementById("selectedKpiCountModal");
+        const confirmButton = document.getElementById("confirmBulkApproveButton");
+
+        function updateSelectionState() {
+            const selected = checkboxes.filter(x => x.checked).length;
+
+            if (countBadge) countBadge.textContent = selected.toString();
+            if (countModal) countModal.textContent = selected.toString();
+            if (approveButton) approveButton.disabled = selected === 0;
+            if (confirmButton) confirmButton.disabled = selected === 0;
+
+            if (selectAll) {
+                selectAll.checked = checkboxes.length > 0 && selected === checkboxes.length;
+                selectAll.indeterminate = selected > 0 && selected < checkboxes.length;
+            }
+        }
+
+        selectAll?.addEventListener("change", function () {
+            checkboxes.forEach(x => x.checked = selectAll.checked);
+            updateSelectionState();
+        });
+
+        checkboxes.forEach(function (checkbox) {
+            checkbox.addEventListener("change", updateSelectionState);
+        });
+
+        updateSelectionState();
+    });
+</script>
+

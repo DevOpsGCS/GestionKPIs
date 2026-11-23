@@ -155,6 +155,8 @@ namespace GestionKPIs.Web.Data.Migrations
                     b.HasIndex("UsuarioInactivacionId");
 
                     b.ToTable("Evidencias", "kpi");
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Evaluacion.ComponenteEvaluacion", b =>
@@ -209,6 +211,48 @@ namespace GestionKPIs.Web.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("ComponentesEvaluacion", "kpi");
+                });
+
+            modelBuilder.Entity("GestionKPIs.Web.Models.Evaluacion.EmpleadoNivel", b =>
+                {
+                    b.Property<int>("EmpleadoNivelId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EmpleadoNivelId"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("EmpleadoId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("FechaCreacion")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("NivelOrganizacionalId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UsuarioCreacion")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateOnly>("VigenciaDesde")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("VigenciaHasta")
+                        .HasColumnType("date");
+
+                    b.HasKey("EmpleadoNivelId");
+
+                    b.HasIndex("NivelOrganizacionalId");
+
+                    b.HasIndex("EmpleadoId", "VigenciaDesde")
+                        .IsUnique();
+
+                    b.ToTable("EmpleadosNiveles", "kpi", t =>
+                        {
+                            t.HasCheckConstraint("CK_EmpleadosNiveles_Vigencia", "[VigenciaHasta] IS NULL\nOR [VigenciaHasta] >= [VigenciaDesde]");
+                        });
                 });
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Evaluacion.EsquemaEvaluacion", b =>
@@ -267,7 +311,7 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.ToTable("EsquemasEvaluacion", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_EsquemasEvaluacion_Vigencia", "[VigenciaHasta] IS NULL\r\nOR [VigenciaHasta] >= [VigenciaDesde]");
+                            t.HasCheckConstraint("CK_EsquemasEvaluacion_Vigencia", "[VigenciaHasta] IS NULL\nOR [VigenciaHasta] >= [VigenciaDesde]");
                         });
                 });
 
@@ -280,6 +324,12 @@ namespace GestionKPIs.Web.Data.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EvaluacionConsolidadaId"));
 
                     b.Property<int?>("AreaId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DireccionId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("EmpleadoId")
                         .HasColumnType("int");
 
                     b.Property<string>("Estado")
@@ -298,9 +348,6 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.Property<DateTimeOffset?>("FechaModificacion")
                         .HasColumnType("datetimeoffset");
-
-                    b.Property<int>("GerenciaId")
-                        .HasColumnType("int");
 
                     b.Property<int?>("NivelOrganizacionalId")
                         .HasColumnType("int");
@@ -329,9 +376,6 @@ namespace GestionKPIs.Web.Data.Migrations
                     b.Property<string>("UsuarioCreacion")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int?>("UsuarioId")
-                        .HasColumnType("int");
-
                     b.Property<string>("UsuarioModificacion")
                         .HasColumnType("nvarchar(max)");
 
@@ -339,26 +383,28 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.HasIndex("AreaId");
 
-                    b.HasIndex("GerenciaId");
+                    b.HasIndex("DireccionId");
+
+                    b.HasIndex("EmpleadoId");
 
                     b.HasIndex("NivelOrganizacionalId");
 
                     b.HasIndex("PeriodoId");
 
-                    b.HasIndex("UsuarioId");
-
                     b.HasIndex("PerfilEvaluacionId", "PeriodoId", "AreaId")
                         .IsUnique()
                         .HasFilter("[TipoSujeto] = 'Area' AND [AreaId] IS NOT NULL");
 
-                    b.HasIndex("PerfilEvaluacionId", "PeriodoId", "UsuarioId")
+                    b.HasIndex("PerfilEvaluacionId", "PeriodoId", "EmpleadoId")
                         .IsUnique()
-                        .HasFilter("[TipoSujeto] = 'Usuario' AND [UsuarioId] IS NOT NULL");
+                        .HasFilter("[TipoSujeto] = 'Empleado' AND [EmpleadoId] IS NOT NULL");
 
                     b.ToTable("EvaluacionesConsolidadas", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_EvaluacionesConsolidadas_Sujeto", "(\r\n    ([TipoSujeto] = 'Area'\r\n    AND [AreaId] IS NOT NULL\r\n    AND [UsuarioId] IS NULL\r\n    AND [NivelOrganizacionalId] IS NULL)\r\n    OR\r\n    ([TipoSujeto] = 'Usuario'\r\n    AND [UsuarioId] IS NOT NULL\r\n    AND [NivelOrganizacionalId] IS NOT NULL)\r\n)");
+                            t.HasCheckConstraint("CK_EvaluacionesConsolidadas_Sujeto", "(\n    ([TipoSujeto] = 'Area'\n     AND [AreaId] IS NOT NULL\n     AND [EmpleadoId] IS NULL\n     AND [NivelOrganizacionalId] IS NULL)\n    OR\n    ([TipoSujeto] = 'Empleado'\n     AND [EmpleadoId] IS NOT NULL\n     AND [NivelOrganizacionalId] IS NOT NULL)\n)");
                         });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Evaluacion.EvaluacionConsolidadaComponente", b =>
@@ -398,6 +444,50 @@ namespace GestionKPIs.Web.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("EvaluacionesConsolidadasComponentes", "kpi");
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
+            modelBuilder.Entity("GestionKPIs.Web.Models.Evaluacion.KpiObjetivoOrganizacional", b =>
+                {
+                    b.Property<int>("KpiObjetivoOrganizacionalId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("KpiObjetivoOrganizacionalId"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("FechaCreacion")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("KpiId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ObjetivoOrganizacionalId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UsuarioCreacion")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateOnly>("VigenciaDesde")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("VigenciaHasta")
+                        .HasColumnType("date");
+
+                    b.HasKey("KpiObjetivoOrganizacionalId");
+
+                    b.HasIndex("ObjetivoOrganizacionalId");
+
+                    b.HasIndex("KpiId", "ObjetivoOrganizacionalId", "VigenciaDesde")
+                        .IsUnique();
+
+                    b.ToTable("KPIsObjetivosOrganizacionales", "kpi", t =>
+                        {
+                            t.HasCheckConstraint("CK_KPIsObjetivosOrganizacionales_Vigencia", "[VigenciaHasta] IS NULL\nOR [VigenciaHasta] >= [VigenciaDesde]");
+                        });
                 });
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Evaluacion.NivelOrganizacional", b =>
@@ -467,10 +557,12 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.Property<string>("Codigo")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Descripcion")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(1500)
+                        .HasColumnType("nvarchar(1500)");
 
                     b.Property<DateTimeOffset>("FechaCreacion")
                         .HasColumnType("datetimeoffset");
@@ -480,11 +572,14 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.Property<string>("Nombre")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
                         .IsRequired()
-                        .HasColumnType("varbinary(max)");
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<string>("UsuarioCreacion")
                         .HasColumnType("nvarchar(max)");
@@ -500,7 +595,13 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.HasKey("ObjetivoOrganizacionalId");
 
-                    b.ToTable("ObjetivosOrganizacionales", "kpi");
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.ToTable("ObjetivosOrganizacionales", "kpi", t =>
+                        {
+                            t.HasCheckConstraint("CK_ObjetivosOrganizacionales_Vigencia", "[VigenciaHasta] IS NULL\nOR [VigenciaHasta] >= [VigenciaDesde]");
+                        });
                 });
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Evaluacion.PerfilComponente", b =>
@@ -595,7 +696,7 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.ToTable("PerfilesComponentesKPIs", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_PerfilesComponentesKPIs_Peso", "[PesoPct] IS NULL\r\nOR ([PesoPct] > 0 AND [PesoPct] <= 100)");
+                            t.HasCheckConstraint("CK_PerfilesComponentesKPIs_Peso", "[PesoPct] IS NULL\nOR ([PesoPct] > 0 AND [PesoPct] <= 100)");
                         });
                 });
 
@@ -662,46 +763,8 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.ToTable("PerfilesEvaluacion", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_PerfilesEvaluacion_TipoNivel", "(\r\n    ([TipoSujeto] = 'Area'\r\n    AND [NivelOrganizacionalId] IS NULL)\r\n    OR\r\n    ([TipoSujeto] = 'Usuario'\r\n    AND [NivelOrganizacionalId] IS NOT NULL)\r\n)");
+                            t.HasCheckConstraint("CK_PerfilesEvaluacion_TipoNivel", "(\n    ([TipoSujeto] = 'Area'\n    AND [NivelOrganizacionalId] IS NULL)\n    OR\n    ([TipoSujeto] = 'Empleado'\n    AND [NivelOrganizacionalId] IS NOT NULL)\n)");
                         });
-                });
-
-            modelBuilder.Entity("GestionKPIs.Web.Models.Evaluacion.UsuarioNivel", b =>
-                {
-                    b.Property<int>("UsuarioNivelId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UsuarioNivelId"));
-
-                    b.Property<bool>("Activo")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTimeOffset>("FechaCreacion")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<int>("NivelOrganizacionalId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("UsuarioCreacion")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("UsuarioId")
-                        .HasColumnType("int");
-
-                    b.Property<DateOnly>("VigenciaDesde")
-                        .HasColumnType("date");
-
-                    b.Property<DateOnly?>("VigenciaHasta")
-                        .HasColumnType("date");
-
-                    b.HasKey("UsuarioNivelId");
-
-                    b.HasIndex("NivelOrganizacionalId");
-
-                    b.HasIndex("UsuarioId");
-
-                    b.ToTable("UsuariosNiveles", "kpi");
                 });
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Indicadores.EncuestaPregunta", b =>
@@ -743,7 +806,7 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.ToTable("EncuestaPreguntas", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_EncuestaPreguntas_Peso", "[PesoPct] IS NULL\r\nOR ([PesoPct] >= 0 AND [PesoPct] <= 100)");
+                            t.HasCheckConstraint("CK_EncuestaPreguntas_Peso", "[PesoPct] IS NULL\nOR ([PesoPct] >= 0 AND [PesoPct] <= 100)");
                         });
                 });
 
@@ -825,13 +888,13 @@ namespace GestionKPIs.Web.Data.Migrations
                     b.Property<bool>("Activo")
                         .HasColumnType("bit");
 
-                    b.Property<int>("AreaId")
-                        .HasColumnType("int");
-
                     b.Property<string>("Codigo")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<int?>("ComponenteEvaluacionId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Descripcion")
                         .HasMaxLength(1000)
@@ -857,12 +920,6 @@ namespace GestionKPIs.Web.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
-                    b.Property<bool>("PermiteEvidencia")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("RequiereEvidencia")
-                        .HasColumnType("bit");
-
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -877,13 +934,12 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.HasKey("KpiId");
 
-                    b.HasIndex("AreaId", "Codigo")
+                    b.HasIndex("Codigo")
                         .IsUnique();
 
-                    b.ToTable("KPIs", "kpi", t =>
-                        {
-                            t.HasCheckConstraint("CK_KPIs_Evidencia", "[RequiereEvidencia] = 0\r\nOR [PermiteEvidencia] = 1");
-                        });
+                    b.HasIndex("ComponenteEvaluacionId");
+
+                    b.ToTable("KPIs", "kpi");
                 });
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Indicadores.KpiAsignacion", b =>
@@ -933,7 +989,7 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.ToTable("KPIsAsignaciones", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_KPIsAsignaciones_Vigencia", "[VigenciaHasta] IS NULL\r\nOR [VigenciaHasta] >= [VigenciaDesde]");
+                            t.HasCheckConstraint("CK_KPIsAsignaciones_Vigencia", "[VigenciaHasta] IS NULL\nOR [VigenciaHasta] >= [VigenciaDesde]");
                         });
                 });
 
@@ -948,9 +1004,15 @@ namespace GestionKPIs.Web.Data.Migrations
                     b.Property<bool>("Activo")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("AreaId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Descripcion")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("EmpleadoId")
+                        .HasColumnType("int");
 
                     b.Property<DateTimeOffset>("FechaCreacion")
                         .HasColumnType("datetimeoffset");
@@ -961,6 +1023,12 @@ namespace GestionKPIs.Web.Data.Migrations
                     b.Property<int>("KpiId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("PerfilComponenteId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PeriodoId")
+                        .HasColumnType("int");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -969,6 +1037,10 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.Property<string>("TipoComparacion")
                         .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("TipoSujeto")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
@@ -1001,13 +1073,38 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.HasKey("KpiMetaId");
 
-                    b.HasIndex("KpiId", "Version")
-                        .IsUnique();
+                    b.HasIndex("AreaId");
+
+                    b.HasIndex("EmpleadoId");
+
+                    b.HasIndex("KpiId");
+
+                    b.HasIndex("PeriodoId");
+
+                    b.HasIndex("PerfilComponenteId", "KpiId", "PeriodoId", "AreaId")
+                        .IsUnique()
+                        .HasFilter("[Activo] = 1 AND [TipoSujeto] = 'Area' AND [PerfilComponenteId] IS NOT NULL AND [PeriodoId] IS NOT NULL AND [AreaId] IS NOT NULL");
+
+                    b.HasIndex("PerfilComponenteId", "KpiId", "PeriodoId", "EmpleadoId")
+                        .IsUnique()
+                        .HasFilter("[Activo] = 1 AND [TipoSujeto] = 'Empleado' AND [PerfilComponenteId] IS NOT NULL AND [PeriodoId] IS NOT NULL AND [EmpleadoId] IS NOT NULL");
+
+                    b.HasIndex("PerfilComponenteId", "KpiId", "PeriodoId", "AreaId", "Version")
+                        .IsUnique()
+                        .HasFilter("[TipoSujeto] = 'Area' AND [PerfilComponenteId] IS NOT NULL AND [PeriodoId] IS NOT NULL AND [AreaId] IS NOT NULL");
+
+                    b.HasIndex("PerfilComponenteId", "KpiId", "PeriodoId", "EmpleadoId", "Version")
+                        .IsUnique()
+                        .HasFilter("[TipoSujeto] = 'Empleado' AND [PerfilComponenteId] IS NOT NULL AND [PeriodoId] IS NOT NULL AND [EmpleadoId] IS NOT NULL");
 
                     b.ToTable("KPIsMetas", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_KPIsMetas_Vigencia", "[VigenciaHasta] IS NULL\r\nOR [VigenciaHasta] >= [VigenciaDesde]");
+                            t.HasCheckConstraint("CK_KPIsMetas_SujetoPeriodo", "(\n    [PerfilComponenteId] IS NULL\n    AND [PeriodoId] IS NULL\n    AND [TipoSujeto] IS NULL\n    AND [AreaId] IS NULL\n    AND [EmpleadoId] IS NULL\n)\nOR\n(\n    [PerfilComponenteId] IS NOT NULL\n    AND [PeriodoId] IS NOT NULL\n    AND\n    (\n        (\n            [TipoSujeto] = 'Area'\n            AND [AreaId] IS NOT NULL\n            AND [EmpleadoId] IS NULL\n        )\n        OR\n        (\n            [TipoSujeto] = 'Empleado'\n            AND [AreaId] IS NULL\n            AND [EmpleadoId] IS NOT NULL\n        )\n    )\n)");
+
+                            t.HasCheckConstraint("CK_KPIsMetas_Vigencia", "[VigenciaHasta] IS NULL\nOR [VigenciaHasta] >= [VigenciaDesde]");
                         });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Indicadores.KpiMetodo", b =>
@@ -1094,7 +1191,123 @@ namespace GestionKPIs.Web.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_KPIsMetodos_Decimales", "[Decimales] BETWEEN 0 AND 6");
 
-                            t.HasCheckConstraint("CK_KPIsMetodos_Vigencia", "[VigenciaHasta] IS NULL\r\nOR [VigenciaHasta] >= [VigenciaDesde]");
+                            t.HasCheckConstraint("CK_KPIsMetodos_Vigencia", "[VigenciaHasta] IS NULL\nOR [VigenciaHasta] >= [VigenciaDesde]");
+                        });
+                });
+
+            modelBuilder.Entity("GestionKPIs.Web.Models.Indicadores.KpiMetodoEscalaOpcion", b =>
+                {
+                    b.Property<int>("KpiMetodoEscalaOpcionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("KpiMetodoEscalaOpcionId"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Etiqueta")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset>("FechaCreacion")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("FechaModificacion")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("KpiMetodoId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("PorcentajeCumplimiento")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("decimal(9,2)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("UsuarioCreacion")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("UsuarioModificacion")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("KpiMetodoEscalaOpcionId");
+
+                    b.HasIndex("KpiMetodoId", "Codigo")
+                        .IsUnique();
+
+                    b.HasIndex("KpiMetodoId", "Orden")
+                        .IsUnique();
+
+                    b.ToTable("KPIsMetodosEscalaOpciones", "kpi", t =>
+                        {
+                            t.HasCheckConstraint("CK_KPIsMetodosEscalaOpciones_Orden", "[Orden] > 0");
+
+                            t.HasCheckConstraint("CK_KPIsMetodosEscalaOpciones_Porcentaje", "[PorcentajeCumplimiento] >= 0 AND [PorcentajeCumplimiento] <= 999.99");
+                        });
+                });
+
+            modelBuilder.Entity("GestionKPIs.Web.Models.Indicadores.KpiMetodoFormulaToken", b =>
+                {
+                    b.Property<int>("KpiMetodoFormulaTokenId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("KpiMetodoFormulaTokenId"));
+
+                    b.Property<int?>("FormulaVariableId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("KpiMetodoId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Operador")
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TipoConstante")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("TipoToken")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<decimal?>("ValorConstante")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.HasKey("KpiMetodoFormulaTokenId");
+
+                    b.HasIndex("FormulaVariableId");
+
+                    b.HasIndex("KpiMetodoId", "Orden")
+                        .IsUnique();
+
+                    b.ToTable("KPIsMetodosFormulaTokens", "kpi", t =>
+                        {
+                            t.HasCheckConstraint("CK_KPIsMetodosFormulaTokens_Orden", "[Orden] > 0");
+
+                            t.HasCheckConstraint("CK_KPIsMetodosFormulaTokens_Tipo", "(\n    [TipoToken] = 'Variable'\n    AND [FormulaVariableId] IS NOT NULL\n    AND [Operador] IS NULL\n    AND [ValorConstante] IS NULL\n    AND [TipoConstante] IS NULL\n)\nOR\n(\n    [TipoToken] = 'Operador'\n    AND [FormulaVariableId] IS NULL\n    AND [Operador] IN ('+', '-', '*', '/', '(', ')')\n    AND [ValorConstante] IS NULL\n    AND [TipoConstante] IS NULL\n)\nOR\n(\n    [TipoToken] = 'Constante'\n    AND [FormulaVariableId] IS NULL\n    AND [Operador] IS NULL\n    AND [ValorConstante] IS NOT NULL\n    AND [ValorConstante] >= 0\n    AND [TipoConstante] IN ('Numero', 'Porcentaje')\n    AND (\n        [TipoConstante] <> 'Porcentaje'\n        OR [ValorConstante] <= 999.99\n    )\n)");
                         });
                 });
 
@@ -1109,7 +1322,10 @@ namespace GestionKPIs.Web.Data.Migrations
                     b.Property<bool>("Activo")
                         .HasColumnType("bit");
 
-                    b.Property<int>("AreaId")
+                    b.Property<int?>("AreaId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("EmpleadoId")
                         .HasColumnType("int");
 
                     b.Property<DateTimeOffset>("FechaCreacion")
@@ -1120,6 +1336,13 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.Property<int>("KpiId")
                         .HasColumnType("int");
+
+                    b.Property<int?>("PerfilComponenteId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("PesoPct")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("decimal(9,4)");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -1136,9 +1359,6 @@ namespace GestionKPIs.Web.Data.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
-                    b.Property<int?>("UsuarioId")
-                        .HasColumnType("int");
-
                     b.Property<string>("UsuarioModificacion")
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
@@ -1153,19 +1373,25 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.HasIndex("AreaId");
 
-                    b.HasIndex("UsuarioId");
+                    b.HasIndex("EmpleadoId");
 
                     b.HasIndex("KpiId", "Activo");
 
-                    b.HasIndex("KpiId", "TipoSujeto", "AreaId", "UsuarioId", "VigenciaDesde")
+                    b.HasIndex("PerfilComponenteId", "KpiId", "AreaId", "VigenciaDesde")
                         .IsUnique()
-                        .HasFilter("[UsuarioId] IS NOT NULL");
+                        .HasFilter("[TipoSujeto] = 'Area' AND [PerfilComponenteId] IS NOT NULL AND [AreaId] IS NOT NULL");
+
+                    b.HasIndex("PerfilComponenteId", "KpiId", "EmpleadoId", "VigenciaDesde")
+                        .IsUnique()
+                        .HasFilter("[TipoSujeto] = 'Empleado' AND [PerfilComponenteId] IS NOT NULL AND [EmpleadoId] IS NOT NULL");
 
                     b.ToTable("KPIsSujetosMedicion", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_KPIsSujetosMedicion_Tipo", "(\r\n    ([TipoSujeto] = 'Area'\r\n    AND [UsuarioId] IS NULL)\r\n    OR\r\n    ([TipoSujeto] = 'Usuario'\r\n    AND [UsuarioId] IS NOT NULL)\r\n)");
+                            t.HasCheckConstraint("CK_KPIsSujetosMedicion_PerfilPeso", "(\n    ([PerfilComponenteId] IS NULL\n     AND [PesoPct] IS NULL)\n    OR\n    ([PerfilComponenteId] IS NOT NULL\n     AND [PesoPct] > 0\n     AND [PesoPct] <= 100)\n)");
 
-                            t.HasCheckConstraint("CK_KPIsSujetosMedicion_Vigencia", "[VigenciaHasta] IS NULL\r\nOR [VigenciaHasta] >= [VigenciaDesde]");
+                            t.HasCheckConstraint("CK_KPIsSujetosMedicion_Tipo", "(\n    ([TipoSujeto] = 'Area'\n     AND [AreaId] IS NOT NULL\n     AND [EmpleadoId] IS NULL)\n    OR\n    ([TipoSujeto] = 'Empleado'\n     AND [AreaId] IS NULL\n     AND [EmpleadoId] IS NOT NULL)\n)");
+
+                            t.HasCheckConstraint("CK_KPIsSujetosMedicion_Vigencia", "[VigenciaHasta] IS NULL\nOR [VigenciaHasta] >= [VigenciaDesde]");
                         });
                 });
 
@@ -1215,6 +1441,8 @@ namespace GestionKPIs.Web.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("EncuestaRespuestas", "kpi");
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Operacion.EvaluacionKpi", b =>
@@ -1228,12 +1456,18 @@ namespace GestionKPIs.Web.Data.Migrations
                     b.Property<int?>("AprobadoPorUsuarioId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("AreaId")
+                        .HasColumnType("int");
+
                     b.Property<string>("ComentarioResponsable")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
                     b.Property<bool?>("CumpleMeta")
                         .HasColumnType("bit");
+
+                    b.Property<int?>("EmpleadoId")
+                        .HasColumnType("int");
 
                     b.Property<int?>("EnviadoPorUsuarioId")
                         .HasColumnType("int");
@@ -1255,16 +1489,22 @@ namespace GestionKPIs.Web.Data.Migrations
                     b.Property<DateTimeOffset?>("FechaModificacion")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<int>("KpiId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("KpiMetaId")
                         .HasColumnType("int");
 
                     b.Property<int>("KpiMetodoId")
                         .HasColumnType("int");
 
-                    b.Property<int>("KpiSujetoMedicionId")
+                    b.Property<int?>("KpiSujetoMedicionId")
                         .HasColumnType("int");
 
                     b.Property<int>("NumeroCicloRevision")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PerfilComponenteId")
                         .HasColumnType("int");
 
                     b.Property<int>("PeriodoId")
@@ -1287,6 +1527,11 @@ namespace GestionKPIs.Web.Data.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<string>("TipoSujeto")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<int>("VersionRegistro")
                         .HasColumnType("int");
 
@@ -1294,22 +1539,40 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.HasIndex("AprobadoPorUsuarioId");
 
+                    b.HasIndex("AreaId");
+
+                    b.HasIndex("EmpleadoId");
+
                     b.HasIndex("EnviadoPorUsuarioId");
 
                     b.HasIndex("Estado");
+
+                    b.HasIndex("KpiId");
 
                     b.HasIndex("KpiMetaId");
 
                     b.HasIndex("KpiMetodoId");
 
+                    b.HasIndex("KpiSujetoMedicionId");
+
                     b.HasIndex("PeriodoId");
 
                     b.HasIndex("ResponsableUsuarioId");
 
-                    b.HasIndex("KpiSujetoMedicionId", "PeriodoId")
-                        .IsUnique();
+                    b.HasIndex("PerfilComponenteId", "KpiId", "PeriodoId", "AreaId")
+                        .IsUnique()
+                        .HasFilter("[TipoSujeto] = 'Area' AND [AreaId] IS NOT NULL");
 
-                    b.ToTable("EvaluacionesKPIs", "kpi");
+                    b.HasIndex("PerfilComponenteId", "KpiId", "PeriodoId", "EmpleadoId")
+                        .IsUnique()
+                        .HasFilter("[TipoSujeto] = 'Empleado' AND [EmpleadoId] IS NOT NULL");
+
+                    b.ToTable("EvaluacionesKPIs", "kpi", t =>
+                        {
+                            t.HasCheckConstraint("CK_EvaluacionesKPIs_Sujeto", "(\n    ([TipoSujeto] = 'Area'\n    AND [AreaId] IS NOT NULL\n    AND [EmpleadoId] IS NULL)\n    OR\n    ([TipoSujeto] = 'Empleado'\n    AND [EmpleadoId] IS NOT NULL\n    AND [AreaId] IS NULL)\n)");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Operacion.FormulaValor", b =>
@@ -1346,6 +1609,8 @@ namespace GestionKPIs.Web.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("FormulaValores", "kpi");
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Operacion.Periodo", b =>
@@ -1388,6 +1653,9 @@ namespace GestionKPIs.Web.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("PermiteAutoevaluacion")
+                        .HasColumnType("bit");
 
                     b.Property<string>("UsuarioCreacion")
                         .HasColumnType("nvarchar(max)");
@@ -1449,6 +1717,8 @@ namespace GestionKPIs.Web.Data.Migrations
                     b.HasIndex("EvaluacionKpiId", "CicloRevision");
 
                     b.ToTable("Revisiones", "kpi");
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Organizacion.Area", b =>
@@ -1471,14 +1741,14 @@ namespace GestionKPIs.Web.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<int>("DireccionId")
+                        .HasColumnType("int");
+
                     b.Property<DateTimeOffset>("FechaCreacion")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<DateTimeOffset?>("FechaModificacion")
                         .HasColumnType("datetimeoffset");
-
-                    b.Property<int>("GerenciaId")
-                        .HasColumnType("int");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -1499,19 +1769,19 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.HasKey("AreaId");
 
-                    b.HasIndex("GerenciaId", "Codigo")
+                    b.HasIndex("DireccionId", "Codigo")
                         .IsUnique();
 
                     b.ToTable("Areas", "kpi");
                 });
 
-            modelBuilder.Entity("GestionKPIs.Web.Models.Organizacion.Gerencia", b =>
+            modelBuilder.Entity("GestionKPIs.Web.Models.Organizacion.Direccion", b =>
                 {
-                    b.Property<int>("GerenciaId")
+                    b.Property<int>("DireccionId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("GerenciaId"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DireccionId"));
 
                     b.Property<bool>("Activo")
                         .HasColumnType("bit");
@@ -1550,12 +1820,87 @@ namespace GestionKPIs.Web.Data.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
-                    b.HasKey("GerenciaId");
+                    b.HasKey("DireccionId");
 
                     b.HasIndex("Codigo")
                         .IsUnique();
 
-                    b.ToTable("Gerencias", "kpi");
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("Direcciones", "kpi");
+                });
+
+            modelBuilder.Entity("GestionKPIs.Web.Models.Organizacion.Empleado", b =>
+                {
+                    b.Property<int>("EmpleadoId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EmpleadoId"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("AreaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Cargo")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Correo")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("DireccionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("FechaCreacion")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateOnly?>("FechaIngreso")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset?>("FechaModificacion")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("NombreCompleto")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("UsuarioCreacion")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("UsuarioModificacion")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("EmpleadoId");
+
+                    b.HasIndex("AreaId");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.HasIndex("Correo");
+
+                    b.HasIndex("DireccionId");
+
+                    b.ToTable("Empleados", "kpi");
                 });
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Seguridad.Permiso", b =>
@@ -1706,13 +2051,16 @@ namespace GestionKPIs.Web.Data.Migrations
                     b.Property<bool>("Activo")
                         .HasColumnType("bit");
 
-                    b.Property<int?>("AreaId")
-                        .HasColumnType("int");
+                    b.Property<bool>("AlcanceGlobal")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Correo")
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
+
+                    b.Property<int?>("EmpleadoId")
+                        .HasColumnType("int");
 
                     b.Property<string>("EntraObjectId")
                         .HasMaxLength(100)
@@ -1726,9 +2074,6 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.Property<DateTimeOffset?>("FechaUltimoAcceso")
                         .HasColumnType("datetimeoffset");
-
-                    b.Property<int>("GerenciaId")
-                        .HasColumnType("int");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -1752,16 +2097,16 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.HasKey("UsuarioId");
 
-                    b.HasIndex("AreaId");
-
                     b.HasIndex("Correo")
                         .IsUnique();
+
+                    b.HasIndex("EmpleadoId")
+                        .IsUnique()
+                        .HasFilter("[EmpleadoId] IS NOT NULL");
 
                     b.HasIndex("EntraObjectId")
                         .IsUnique()
                         .HasFilter("[EntraObjectId] IS NOT NULL");
-
-                    b.HasIndex("GerenciaId");
 
                     b.HasIndex("RolId");
 
@@ -1782,11 +2127,11 @@ namespace GestionKPIs.Web.Data.Migrations
                     b.Property<int?>("AreaId")
                         .HasColumnType("int");
 
+                    b.Property<int>("DireccionId")
+                        .HasColumnType("int");
+
                     b.Property<DateTimeOffset>("FechaCreacion")
                         .HasColumnType("datetimeoffset");
-
-                    b.Property<int>("GerenciaId")
-                        .HasColumnType("int");
 
                     b.Property<string>("Nivel")
                         .IsRequired()
@@ -1803,15 +2148,15 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.HasIndex("AreaId");
 
-                    b.HasIndex("GerenciaId");
+                    b.HasIndex("DireccionId");
 
-                    b.HasIndex("UsuarioId", "Nivel", "GerenciaId", "AreaId")
+                    b.HasIndex("UsuarioId", "Nivel", "DireccionId", "AreaId")
                         .IsUnique()
                         .HasFilter("[AreaId] IS NOT NULL");
 
                     b.ToTable("UsuariosAlcances", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_UsuariosAlcances_Nivel", "(\r\n    ([Nivel] = 'Gerencia'\r\n     AND [AreaId] IS NULL)\r\n    OR\r\n    ([Nivel] = 'Area'\r\n     AND [AreaId] IS NOT NULL)\r\n)");
+                            t.HasCheckConstraint("CK_UsuariosAlcances_Nivel", "(\n    ([Nivel] = 'Direccion'\n     AND [AreaId] IS NULL)\n    OR\n    ([Nivel] = 'Area'\n     AND [AreaId] IS NOT NULL)\n)");
                         });
                 });
 
@@ -1851,6 +2196,25 @@ namespace GestionKPIs.Web.Data.Migrations
                     b.Navigation("UsuarioInactivacion");
                 });
 
+            modelBuilder.Entity("GestionKPIs.Web.Models.Evaluacion.EmpleadoNivel", b =>
+                {
+                    b.HasOne("GestionKPIs.Web.Models.Organizacion.Empleado", "Empleado")
+                        .WithMany()
+                        .HasForeignKey("EmpleadoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("GestionKPIs.Web.Models.Evaluacion.NivelOrganizacional", "NivelOrganizacional")
+                        .WithMany()
+                        .HasForeignKey("NivelOrganizacionalId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Empleado");
+
+                    b.Navigation("NivelOrganizacional");
+                });
+
             modelBuilder.Entity("GestionKPIs.Web.Models.Evaluacion.EvaluacionConsolidada", b =>
                 {
                     b.HasOne("GestionKPIs.Web.Models.Organizacion.Area", "Area")
@@ -1858,11 +2222,16 @@ namespace GestionKPIs.Web.Data.Migrations
                         .HasForeignKey("AreaId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("GestionKPIs.Web.Models.Organizacion.Gerencia", "Gerencia")
+                    b.HasOne("GestionKPIs.Web.Models.Organizacion.Direccion", "Direccion")
                         .WithMany()
-                        .HasForeignKey("GerenciaId")
+                        .HasForeignKey("DireccionId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("GestionKPIs.Web.Models.Organizacion.Empleado", "Empleado")
+                        .WithMany()
+                        .HasForeignKey("EmpleadoId")
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.HasOne("GestionKPIs.Web.Models.Evaluacion.NivelOrganizacional", "NivelOrganizacional")
                         .WithMany()
@@ -1881,22 +2250,17 @@ namespace GestionKPIs.Web.Data.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("GestionKPIs.Web.Models.Seguridad.Usuario", "Usuario")
-                        .WithMany()
-                        .HasForeignKey("UsuarioId")
-                        .OnDelete(DeleteBehavior.NoAction);
-
                     b.Navigation("Area");
 
-                    b.Navigation("Gerencia");
+                    b.Navigation("Direccion");
+
+                    b.Navigation("Empleado");
 
                     b.Navigation("NivelOrganizacional");
 
                     b.Navigation("PerfilEvaluacion");
 
                     b.Navigation("Periodo");
-
-                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Evaluacion.EvaluacionConsolidadaComponente", b =>
@@ -1916,6 +2280,25 @@ namespace GestionKPIs.Web.Data.Migrations
                     b.Navigation("EvaluacionConsolidada");
 
                     b.Navigation("PerfilComponente");
+                });
+
+            modelBuilder.Entity("GestionKPIs.Web.Models.Evaluacion.KpiObjetivoOrganizacional", b =>
+                {
+                    b.HasOne("GestionKPIs.Web.Models.Indicadores.Kpi", "Kpi")
+                        .WithMany()
+                        .HasForeignKey("KpiId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("GestionKPIs.Web.Models.Evaluacion.ObjetivoOrganizacional", "ObjetivoOrganizacional")
+                        .WithMany()
+                        .HasForeignKey("ObjetivoOrganizacionalId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Kpi");
+
+                    b.Navigation("ObjetivoOrganizacional");
                 });
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Evaluacion.PerfilComponente", b =>
@@ -1981,25 +2364,6 @@ namespace GestionKPIs.Web.Data.Migrations
                     b.Navigation("NivelOrganizacional");
                 });
 
-            modelBuilder.Entity("GestionKPIs.Web.Models.Evaluacion.UsuarioNivel", b =>
-                {
-                    b.HasOne("GestionKPIs.Web.Models.Evaluacion.NivelOrganizacional", "NivelOrganizacional")
-                        .WithMany()
-                        .HasForeignKey("NivelOrganizacionalId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("GestionKPIs.Web.Models.Seguridad.Usuario", "Usuario")
-                        .WithMany()
-                        .HasForeignKey("UsuarioId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("NivelOrganizacional");
-
-                    b.Navigation("Usuario");
-                });
-
             modelBuilder.Entity("GestionKPIs.Web.Models.Indicadores.EncuestaPregunta", b =>
                 {
                     b.HasOne("GestionKPIs.Web.Models.Indicadores.KpiMetodo", "KpiMetodo")
@@ -2024,13 +2388,12 @@ namespace GestionKPIs.Web.Data.Migrations
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Indicadores.Kpi", b =>
                 {
-                    b.HasOne("GestionKPIs.Web.Models.Organizacion.Area", "Area")
+                    b.HasOne("GestionKPIs.Web.Models.Evaluacion.ComponenteEvaluacion", "ComponenteEvaluacion")
                         .WithMany()
-                        .HasForeignKey("AreaId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
+                        .HasForeignKey("ComponenteEvaluacionId")
+                        .OnDelete(DeleteBehavior.NoAction);
 
-                    b.Navigation("Area");
+                    b.Navigation("ComponenteEvaluacion");
                 });
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Indicadores.KpiAsignacion", b =>
@@ -2054,13 +2417,41 @@ namespace GestionKPIs.Web.Data.Migrations
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Indicadores.KpiMeta", b =>
                 {
+                    b.HasOne("GestionKPIs.Web.Models.Organizacion.Area", "Area")
+                        .WithMany()
+                        .HasForeignKey("AreaId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("GestionKPIs.Web.Models.Organizacion.Empleado", "Empleado")
+                        .WithMany()
+                        .HasForeignKey("EmpleadoId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("GestionKPIs.Web.Models.Indicadores.Kpi", "Kpi")
                         .WithMany()
                         .HasForeignKey("KpiId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
+                    b.HasOne("GestionKPIs.Web.Models.Evaluacion.PerfilComponente", "PerfilComponente")
+                        .WithMany()
+                        .HasForeignKey("PerfilComponenteId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("GestionKPIs.Web.Models.Operacion.Periodo", "Periodo")
+                        .WithMany()
+                        .HasForeignKey("PeriodoId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Area");
+
+                    b.Navigation("Empleado");
+
                     b.Navigation("Kpi");
+
+                    b.Navigation("PerfilComponente");
+
+                    b.Navigation("Periodo");
                 });
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Indicadores.KpiMetodo", b =>
@@ -2074,13 +2465,46 @@ namespace GestionKPIs.Web.Data.Migrations
                     b.Navigation("Kpi");
                 });
 
+            modelBuilder.Entity("GestionKPIs.Web.Models.Indicadores.KpiMetodoEscalaOpcion", b =>
+                {
+                    b.HasOne("GestionKPIs.Web.Models.Indicadores.KpiMetodo", "KpiMetodo")
+                        .WithMany()
+                        .HasForeignKey("KpiMetodoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("KpiMetodo");
+                });
+
+            modelBuilder.Entity("GestionKPIs.Web.Models.Indicadores.KpiMetodoFormulaToken", b =>
+                {
+                    b.HasOne("GestionKPIs.Web.Models.Indicadores.FormulaVariable", "FormulaVariable")
+                        .WithMany()
+                        .HasForeignKey("FormulaVariableId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("GestionKPIs.Web.Models.Indicadores.KpiMetodo", "KpiMetodo")
+                        .WithMany()
+                        .HasForeignKey("KpiMetodoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("FormulaVariable");
+
+                    b.Navigation("KpiMetodo");
+                });
+
             modelBuilder.Entity("GestionKPIs.Web.Models.Indicadores.KpiSujetoMedicion", b =>
                 {
                     b.HasOne("GestionKPIs.Web.Models.Organizacion.Area", "Area")
                         .WithMany()
                         .HasForeignKey("AreaId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("GestionKPIs.Web.Models.Organizacion.Empleado", "Empleado")
+                        .WithMany()
+                        .HasForeignKey("EmpleadoId")
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.HasOne("GestionKPIs.Web.Models.Indicadores.Kpi", "Kpi")
                         .WithMany()
@@ -2088,16 +2512,18 @@ namespace GestionKPIs.Web.Data.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("GestionKPIs.Web.Models.Seguridad.Usuario", "Usuario")
+                    b.HasOne("GestionKPIs.Web.Models.Evaluacion.PerfilComponente", "PerfilComponente")
                         .WithMany()
-                        .HasForeignKey("UsuarioId")
+                        .HasForeignKey("PerfilComponenteId")
                         .OnDelete(DeleteBehavior.NoAction);
 
                     b.Navigation("Area");
 
+                    b.Navigation("Empleado");
+
                     b.Navigation("Kpi");
 
-                    b.Navigation("Usuario");
+                    b.Navigation("PerfilComponente");
                 });
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Operacion.EncuestaRespuesta", b =>
@@ -2134,10 +2560,26 @@ namespace GestionKPIs.Web.Data.Migrations
                         .HasForeignKey("AprobadoPorUsuarioId")
                         .OnDelete(DeleteBehavior.NoAction);
 
+                    b.HasOne("GestionKPIs.Web.Models.Organizacion.Area", "Area")
+                        .WithMany()
+                        .HasForeignKey("AreaId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("GestionKPIs.Web.Models.Organizacion.Empleado", "Empleado")
+                        .WithMany()
+                        .HasForeignKey("EmpleadoId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("GestionKPIs.Web.Models.Seguridad.Usuario", "EnviadoPorUsuario")
                         .WithMany()
                         .HasForeignKey("EnviadoPorUsuarioId")
                         .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("GestionKPIs.Web.Models.Indicadores.Kpi", "Kpi")
+                        .WithMany()
+                        .HasForeignKey("KpiId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
 
                     b.HasOne("GestionKPIs.Web.Models.Indicadores.KpiMeta", "KpiMeta")
                         .WithMany()
@@ -2153,6 +2595,11 @@ namespace GestionKPIs.Web.Data.Migrations
                     b.HasOne("GestionKPIs.Web.Models.Indicadores.KpiSujetoMedicion", "KpiSujetoMedicion")
                         .WithMany()
                         .HasForeignKey("KpiSujetoMedicionId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("GestionKPIs.Web.Models.Evaluacion.PerfilComponente", "PerfilComponente")
+                        .WithMany()
+                        .HasForeignKey("PerfilComponenteId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
@@ -2170,13 +2617,21 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.Navigation("AprobadoPorUsuario");
 
+                    b.Navigation("Area");
+
+                    b.Navigation("Empleado");
+
                     b.Navigation("EnviadoPorUsuario");
+
+                    b.Navigation("Kpi");
 
                     b.Navigation("KpiMeta");
 
                     b.Navigation("KpiMetodo");
 
                     b.Navigation("KpiSujetoMedicion");
+
+                    b.Navigation("PerfilComponente");
 
                     b.Navigation("Periodo");
 
@@ -2231,13 +2686,31 @@ namespace GestionKPIs.Web.Data.Migrations
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Organizacion.Area", b =>
                 {
-                    b.HasOne("GestionKPIs.Web.Models.Organizacion.Gerencia", "Gerencia")
+                    b.HasOne("GestionKPIs.Web.Models.Organizacion.Direccion", "Direccion")
                         .WithMany()
-                        .HasForeignKey("GerenciaId")
+                        .HasForeignKey("DireccionId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.Navigation("Gerencia");
+                    b.Navigation("Direccion");
+                });
+
+            modelBuilder.Entity("GestionKPIs.Web.Models.Organizacion.Empleado", b =>
+                {
+                    b.HasOne("GestionKPIs.Web.Models.Organizacion.Area", "Area")
+                        .WithMany()
+                        .HasForeignKey("AreaId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("GestionKPIs.Web.Models.Organizacion.Direccion", "Direccion")
+                        .WithMany()
+                        .HasForeignKey("DireccionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Area");
+
+                    b.Navigation("Direccion");
                 });
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Seguridad.RolPermiso", b =>
@@ -2261,16 +2734,10 @@ namespace GestionKPIs.Web.Data.Migrations
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Seguridad.Usuario", b =>
                 {
-                    b.HasOne("GestionKPIs.Web.Models.Organizacion.Area", "Area")
+                    b.HasOne("GestionKPIs.Web.Models.Organizacion.Empleado", "Empleado")
                         .WithMany()
-                        .HasForeignKey("AreaId")
+                        .HasForeignKey("EmpleadoId")
                         .OnDelete(DeleteBehavior.NoAction);
-
-                    b.HasOne("GestionKPIs.Web.Models.Organizacion.Gerencia", "Gerencia")
-                        .WithMany()
-                        .HasForeignKey("GerenciaId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
 
                     b.HasOne("GestionKPIs.Web.Models.Seguridad.Rol", "Rol")
                         .WithMany()
@@ -2278,9 +2745,7 @@ namespace GestionKPIs.Web.Data.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.Navigation("Area");
-
-                    b.Navigation("Gerencia");
+                    b.Navigation("Empleado");
 
                     b.Navigation("Rol");
                 });
@@ -2292,9 +2757,9 @@ namespace GestionKPIs.Web.Data.Migrations
                         .HasForeignKey("AreaId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("GestionKPIs.Web.Models.Organizacion.Gerencia", "Gerencia")
+                    b.HasOne("GestionKPIs.Web.Models.Organizacion.Direccion", "Direccion")
                         .WithMany()
-                        .HasForeignKey("GerenciaId")
+                        .HasForeignKey("DireccionId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
@@ -2306,7 +2771,7 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.Navigation("Area");
 
-                    b.Navigation("Gerencia");
+                    b.Navigation("Direccion");
 
                     b.Navigation("Usuario");
                 });

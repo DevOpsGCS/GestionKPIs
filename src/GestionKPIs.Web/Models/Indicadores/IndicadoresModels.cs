@@ -1,47 +1,29 @@
 using GestionKPIs.Web.Models.Enums;
 using GestionKPIs.Web.Models.Organizacion;
 using GestionKPIs.Web.Models.Seguridad;
+using GestionKPIs.Web.Models.Evaluacion;
+using GestionKPIs.Web.Models.Operacion;
 
 namespace GestionKPIs.Web.Models.Indicadores;
 
 public class Kpi
 {
     public int KpiId { get; set; }
-
-    public AmbitoKpi Ambito { get; set; }
-
-    public int? DireccionId { get; set; }
-
-    public int? AreaId { get; set; }
-
+    public int? ComponenteEvaluacionId { get; set; }
     public string Codigo { get; set; } = string.Empty;
     public string Nombre { get; set; } = string.Empty;
-
     public string? Descripcion { get; set; }
-
-    public PeriodicidadKpi Periodicidad { get; set; }
-
     public string? InstruccionesCaptura { get; set; }
-
-    public bool PermiteEvidencia { get; set; } = true;
-    public bool RequiereEvidencia { get; set; }
-
     public bool Activo { get; set; } = true;
-
     public DateTimeOffset FechaCreacion { get; set; }
         = DateTimeOffset.UtcNow;
-
     public string? UsuarioCreacion { get; set; }
-
     public DateTimeOffset? FechaModificacion { get; set; }
     public string? UsuarioModificacion { get; set; }
-
     public byte[] RowVersion { get; set; }
         = Array.Empty<byte>();
-
-    public Direccion? Direccion { get; set; }
-
-    public Area? Area { get; set; }
+    public PeriodicidadKpi Periodicidad { get; set; }
+    public ComponenteEvaluacion? ComponenteEvaluacion { get; set; }
 }
 
 public class KpiSujetoMedicion
@@ -54,10 +36,14 @@ public class KpiSujetoMedicion
 
     // Se conserva el área del sujeto para mantener
     // correctamente el contexto organizacional histórico.
-    public int AreaId { get; set; }
+    public int? AreaId { get; set; }
 
     // Solo tendrá valor cuando TipoSujeto = Usuario.
     public int? EmpleadoId { get; set; }
+
+    public int? PerfilComponenteId { get; set; }
+
+    public decimal? PesoPct { get; set; }
 
     public DateOnly VigenciaDesde { get; set; }
 
@@ -83,6 +69,8 @@ public class KpiSujetoMedicion
     public Area Area { get; set; } = null!;
 
     public Empleado? Empleado { get; set; }
+
+    public PerfilComponente? PerfilComponente { get; set; }
 }
 
 public class KpiAsignacion
@@ -222,9 +210,17 @@ public class KpiMeta
 
     public int KpiId { get; set; }
 
-    public int Version { get; set; }
+    public int? PerfilComponenteId { get; set; }
 
-    public TipoComparacionMeta TipoComparacion { get; set; }
+    public int? PeriodoId { get; set; }
+
+    public TipoSujetoMedicion? TipoSujeto { get; set; }
+
+    public int? AreaId { get; set; }
+
+    public int? EmpleadoId { get; set; }
+
+    public int Version { get; set; }
 
     public decimal? ValorObjetivo { get; set; }
 
@@ -249,6 +245,15 @@ public class KpiMeta
     public byte[] RowVersion { get; set; }
         = Array.Empty<byte>();
 
+    public TipoComparacionMeta TipoComparacion { get; set; }
+
+    public PerfilComponente? PerfilComponente { get; set; }
+
+    public Periodo? Periodo { get; set; }
+
+    public Area? Area { get; set; }
+
+    public Empleado? Empleado { get; set; }
 
     public Kpi Kpi { get; set; } = null!;
 }

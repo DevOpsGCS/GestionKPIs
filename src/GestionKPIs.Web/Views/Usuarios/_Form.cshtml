@@ -1,0 +1,83 @@
+﻿@model GestionKPIs.Web.Models.ViewModels.Seguridad.UsuarioFormViewModel
+
+@Html.ValidationSummary(false, "", new { @class = "text-danger mb-3" })
+@Html.HiddenFor(x => x.UsuarioId)
+@Html.HiddenFor(x => x.RowVersion)
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <label asp-for="EmpleadoId" class="form-label app-form-label"></label>
+        <select asp-for="EmpleadoId" asp-items="Model.Empleados" class="form-select app-input">
+            <option value="">Seleccione...</option>
+        </select>
+        <span asp-validation-for="EmpleadoId" class="text-danger"></span>
+        <div class="form-text">
+            El nombre y el área del usuario se obtienen del mantenimiento de empleados.
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <label asp-for="RolId" class="form-label app-form-label"></label>
+        <select asp-for="RolId" asp-items="Model.Roles" class="form-select app-input">
+            <option value="">Seleccione...</option>
+        </select>
+        <span asp-validation-for="RolId" class="text-danger"></span>
+    </div>
+
+    <div class="col-lg-6">
+        <label asp-for="Correo" class="form-label app-form-label"></label>
+        <input asp-for="Correo" class="form-control app-input" maxlength="256" autocomplete="off" />
+        <span asp-validation-for="Correo" class="text-danger"></span>
+        <div class="form-text">
+            En S3 este correo se utilizará para relacionar la identidad autenticada con Microsoft Entra ID.
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <label asp-for="EntraObjectId" class="form-label app-form-label"></label>
+        <input asp-for="EntraObjectId" class="form-control app-input" maxlength="100" autocomplete="off" />
+        <span asp-validation-for="EntraObjectId" class="text-danger"></span>
+        <div class="form-text">Opcional por ahora. Se utilizará cuando conectemos Microsoft Entra ID.</div>
+    </div>
+
+    <div class="col-12">
+        <div class="border rounded-3 p-3 bg-light-subtle">
+            <div class="d-flex align-items-start gap-3">
+                @if (Model.PuedeConfigurarAlcance)
+                {
+                    <div class="form-check form-switch mt-1">
+                        <input asp-for="AlcanceGlobal" class="form-check-input" role="switch" />
+                    </div>
+                }
+                else
+                {
+                    @Html.HiddenFor(x => x.AlcanceGlobal)
+                    <div class="form-check form-switch mt-1">
+                        <input type="checkbox" class="form-check-input" checked="@Model.AlcanceGlobal" disabled />
+                    </div>
+                }
+
+                <div>
+                    <label asp-for="AlcanceGlobal" class="form-label app-form-label mb-1"></label>
+                    <div class="small text-muted">
+                        Desactivado: el usuario solo puede operar empleados del área a la que pertenece su empleado vinculado.
+                        Activado: puede operar empleados de todas las áreas.
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.AreaDerivada))
+                    {
+                        <div class="small mt-2">
+                            <strong>Área actual:</strong> @Model.AreaDerivada
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex justify-content-end gap-2 mt-4">
+    <button type="submit" class="btn app-btn-primary">
+        <i class="bi bi-check-lg me-1"></i>Guardar
+    </button>
+    <a asp-action="Index" class="btn app-btn-outline">Cancelar</a>
+</div>

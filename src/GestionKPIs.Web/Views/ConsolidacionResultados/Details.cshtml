@@ -1,0 +1,328 @@
+﻿@model GestionKPIs.Web.Models.ViewModels.ConsolidacionResultados.ConsolidacionResultadoDetalleViewModel
+
+@{
+    ViewData["Title"] = "Resultado de evaluación";
+    var periodoCerrado = ViewData["PeriodoCerrado"] as bool? ?? false;
+
+    string BadgeEstado(string estado) => estado switch
+    {
+        "Listo" => "text-bg-warning",
+        "Calculada" => "text-bg-primary",
+        "Cerrada" => "text-bg-dark",
+        "Aprobado" => "text-bg-success",
+        "EnRevision" => "text-bg-warning",
+        "Reenviado" => "text-bg-info",
+        "DevueltoCorreccion" => "text-bg-danger",
+        _ => "text-bg-secondary"
+    };
+
+    string TextoEstado(string estado) => estado switch
+    {
+        "Listo" => "Pendiente",
+        "Calculada" => "Calculada",
+        "Cerrada" => "Cerrada",
+        "EnRevision" => "En revisión",
+        "Reenviado" => "Reenviado",
+        "DevueltoCorreccion" => "Devuelto",
+        _ => estado
+    };
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Consolidación</span>
+        <h1 class="app-page-title">Resultado de evaluación</h1>
+        <p class="app-page-subtitle mb-0">
+            Consulta cómo se obtiene el resultado ponderado a partir de los KPI aprobados.
+        </p>
+    </div>
+
+    <div class="d-flex gap-2">
+        @if (Model.EstadoConsolidacion == "Calculada" || Model.EstadoConsolidacion == "Cerrada")
+        {
+            <a asp-action="Imprimir"
+               asp-route-id="@Model.EvaluacionKpiId"
+               target="_blank"
+               class="btn app-btn-primary">
+                <i class="bi bi-printer me-1"></i>
+                Imprimir
+            </a>
+        }
+
+        <a asp-action="Index" class="btn app-btn-outline">
+            <i class="bi bi-arrow-left me-1"></i>
+            Volver a bandeja
+        </a>
+    </div>
+</div>
+
+<partial name="_UiMessageModal" />
+
+@if (periodoCerrado)
+{
+    <div class="alert alert-warning d-flex align-items-start gap-2 mb-4">
+        <i class="bi bi-lock-fill mt-1"></i>
+        <div>
+            <div class="fw-semibold">Período cerrado</div>
+            <div class="small">
+                El resultado se encuentra congelado en el estado que tenía al momento del cierre. Esta pantalla permanece disponible únicamente para consulta.
+            </div>
+        </div>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Perfil</div>
+            <div class="app-detail-value">@Model.PerfilCodigo</div>
+            <div class="small text-muted mt-1">@Model.PerfilNombre</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Sujeto</div>
+            <div class="app-detail-value">@Model.SujetoCodigo</div>
+            <div class="small text-muted mt-1">@Model.SujetoNombre</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Período</div>
+            <div class="app-detail-value">@Model.PeriodoNombre</div>
+            <div class="small text-muted mt-1">@Model.Periodicidad</div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Estado</div>
+            <div class="mt-2">
+                <span class="badge rounded-pill @BadgeEstado(Model.EstadoConsolidacion)">
+                    @TextoEstado(Model.EstadoConsolidacion)
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">KPI aprobados</div>
+            <div class="app-detail-value fs-4">@Model.KpisAprobados / @Model.TotalKpis</div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Peso de componentes</div>
+            <div class="app-detail-value fs-4">@Model.PesoComponentesTotal.ToString("N2")%</div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">
+                @(Model.NotaFinal.HasValue ? "Nota final" : "Nota proyectada")
+            </div>
+            <div class="app-detail-value fs-3">
+                @if (Model.NotaFinal.HasValue)
+                {
+                    @($"{Model.NotaFinal.Value:N2}%")
+                }
+                else if (Model.NotaProyectada.HasValue)
+                {
+                    @($"{Model.NotaProyectada.Value:N2}%")
+                }
+                else
+                {
+                    <span>-</span>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.EstadoConsolidacion != "Calculada" && Model.EstadoConsolidacion != "Cerrada")
+{
+    <div class="alert alert-warning d-flex align-items-start gap-2" role="alert">
+        <i class="bi bi-exclamation-triangle mt-1"></i>
+        <div>
+            <div class="fw-semibold">El resultado final todavía no está disponible.</div>
+            <div class="small mt-1">
+                @(string.IsNullOrWhiteSpace(Model.MensajeBloqueo)
+                    ? "El sistema calculará automáticamente la nota cuando todos los KPI estén aprobados y las ponderaciones sean válidas."
+                    : Model.MensajeBloqueo)
+            </div>
+        </div>
+    </div>
+}
+else if (Model.EstadoConsolidacion == "Calculada")
+{
+    <div class="alert alert-success d-flex align-items-start gap-2" role="alert">
+        <i class="bi bi-check-circle mt-1"></i>
+        <div>
+            <div class="fw-semibold">Resultado calculado automáticamente.</div>
+            <div class="small mt-1">
+                La nota final se generó al quedar aprobados todos los KPI del sujeto. Esta vista es únicamente de consulta y trazabilidad del cálculo.
+            </div>
+        </div>
+    </div>
+}
+
+<div class="app-card app-card-elevated mb-4">
+    <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+        <div>
+            <h2 class="h5 mb-1">Resultado por componente</h2>
+            <div class="small text-muted">
+                El aporte de cada componente se calcula aplicando su peso al resultado obtenido.
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            @if (Model.EstadoConsolidacion != "Calculada" && Model.EstadoConsolidacion != "Cerrada")
+            {
+                <a asp-controller="RevisionResultados"
+                   asp-action="Details"
+                   asp-route-id="@Model.EvaluacionKpiId"
+                   class="btn app-btn-outline">
+                    <i class="bi bi-clipboard-check me-1"></i>
+                    Ir a revisión
+                </a>
+            }
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table app-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Componente</th>
+                    <th class="text-center">Peso</th>
+                    <th class="text-center">Ponderación KPI</th>
+                    <th class="text-center">KPI aprobados</th>
+                    <th class="text-end">Resultado</th>
+                    <th class="text-end">Aporte</th>
+                    <th class="text-center">Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Componentes.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            El perfil no tiene componentes activos configurados.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var componente in Model.Componentes)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@componente.ComponenteCodigo - @componente.ComponenteNombre</div>
+                                @if (!string.IsNullOrWhiteSpace(componente.Observacion))
+                                {
+                                    <div class="small text-danger mt-1">@componente.Observacion</div>
+                                }
+                            </td>
+                            <td class="text-center fw-semibold">@componente.PesoPct.ToString("N2")%</td>
+                            <td class="text-center">@componente.ModoPonderacion</td>
+                            <td class="text-center">@componente.KpisAprobados / @componente.TotalKpis</td>
+                            <td class="text-end fw-semibold">
+                                @(componente.ResultadoComponente.HasValue
+                                    ? $"{componente.ResultadoComponente.Value:N2}%"
+                                    : "-")
+                            </td>
+                            <td class="text-end fw-semibold">
+                                @(componente.AporteNotaFinal.HasValue
+                                    ? $"{componente.AporteNotaFinal.Value:N2}"
+                                    : "-")
+                            </td>
+                            <td class="text-center">
+                                @if (componente.Completo)
+                                {
+                                    <span class="badge rounded-pill text-bg-success">Completo</span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill text-bg-warning">Pendiente</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="app-card app-card-elevated">
+    <div class="mb-3">
+        <h2 class="h5 mb-1">Detalle de KPI utilizados</h2>
+        <div class="small text-muted">
+            Permite verificar el cumplimiento y el peso aplicado dentro de cada componente.
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table app-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Componente</th>
+                    <th>KPI</th>
+                    <th class="text-end">Cumplimiento</th>
+                    <th class="text-end">Peso KPI</th>
+                    <th class="text-center">Origen peso</th>
+                    <th class="text-center">Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var componente in Model.Componentes)
+                {
+                    if (componente.Kpis.Count == 0)
+                    {
+                        <tr>
+                            <td>@componente.ComponenteNombre</td>
+                            <td colspan="5" class="text-muted">Sin KPI con resultado.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var kpi in componente.Kpis)
+                        {
+                            <tr>
+                                <td>@componente.ComponenteNombre</td>
+                                <td>
+                                    <div class="fw-semibold">@kpi.KpiCodigo - @kpi.KpiNombre</div>
+                                </td>
+                                <td class="text-end fw-semibold">
+                                    @(kpi.Cumplimiento.HasValue
+                                        ? $"{kpi.Cumplimiento.Value:N2}%"
+                                        : "-")
+                                </td>
+                                <td class="text-end">
+                                    @(kpi.PesoAplicado.HasValue
+                                        ? $"{kpi.PesoAplicado.Value:N2}%"
+                                        : "-")
+                                </td>
+                                <td class="text-center">
+                                    <span class="small text-muted">@kpi.FuentePeso</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge rounded-pill @BadgeEstado(kpi.Estado)">
+                                        @TextoEstado(kpi.Estado)
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

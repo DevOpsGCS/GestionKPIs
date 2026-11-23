@@ -1,0 +1,264 @@
+﻿@model GestionKPIs.Web.Models.ViewModels.Periodos.PeriodoGenerarViewModel
+
+@{
+    ViewData["Title"] = "Generar períodos";
+}
+
+<div class="app-page-header mb-4">
+
+    <div>
+        <span class="app-page-kicker">
+            Evaluación
+        </span>
+
+        <h1 class="app-page-title">
+            Generar períodos de evaluación
+        </h1>
+
+        <p class="app-page-subtitle mb-0">
+            Crea automáticamente los períodos calendario que utilizarán las metas y resultados.
+        </p>
+    </div>
+
+    <div>
+        <a asp-action="Index"
+           class="btn app-btn-outline">
+
+            <i class="bi bi-arrow-left me-1"></i>
+            Volver a períodos
+
+        </a>
+    </div>
+
+</div>
+
+<div class="alert alert-info border mb-4">
+
+    <i class="bi bi-info-circle me-1"></i>
+
+    El sistema calcula automáticamente nombres y fechas.
+    Los períodos existentes no se duplicarán.
+
+</div>
+
+<div class="app-card app-card-elevated">
+
+    <form asp-action="Generar"
+          method="post">
+
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="ModelOnly"
+             class="text-danger mb-3"></div>
+
+        <div class="row g-4">
+
+            <div class="col-md-4">
+
+                <label asp-for="Anio"
+                       class="form-label app-form-label"></label>
+
+                <input asp-for="Anio"
+                       type="number"
+                       min="2020"
+                       max="2100"
+                       class="form-control app-input" />
+
+                <span asp-validation-for="Anio"
+                      class="text-danger"></span>
+
+            </div>
+
+            <div class="col-md-5">
+
+                <label asp-for="Periodicidad"
+                       class="form-label app-form-label"></label>
+
+                <select asp-for="Periodicidad"
+                        id="periodicidad"
+                        class="form-select app-input">
+
+                    <option value="Todas">
+                        Todas las periodicidades
+                    </option>
+
+                    <option value="Mensual">
+                        Mensual
+                    </option>
+
+                    <option value="Trimestral">
+                        Trimestral
+                    </option>
+
+                    <option value="Semestral">
+                        Semestral
+                    </option>
+
+                    <option value="Anual">
+                        Anual
+                    </option>
+
+                </select>
+
+                <span asp-validation-for="Periodicidad"
+                      class="text-danger"></span>
+
+            </div>
+
+            <div class="col-md-3">
+
+                <label class="form-label app-form-label">
+                    Registros a generar
+                </label>
+
+                <div class="form-control app-input bg-light"
+                     id="cantidadPreview"
+                     aria-live="polite">
+                    19 períodos
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="app-card bg-light border-0 mt-4 mb-4">
+            <div class="form-check form-switch">
+                <input asp-for="PermiteAutoevaluacion" class="form-check-input" type="checkbox" role="switch" />
+                <label asp-for="PermiteAutoevaluacion" class="form-check-label fw-semibold"></label>
+                <div class="small text-muted mt-1">
+                    Si está activo, un evaluador que también pertenece al área podrá operar su propio registro durante estos períodos.
+                    La autorización seguirá dependiendo de su rol, permisos y alcance.
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4">
+
+            <div class="app-section-title mb-2">
+                Distribución automática
+            </div>
+
+            <div class="table-responsive">
+
+                <table class="table app-table align-middle mb-0">
+
+                    <thead>
+                        <tr>
+                            <th>Periodicidad</th>
+                            <th>Cantidad anual</th>
+                            <th>Ejemplo</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr data-period="Mensual">
+                            <td>Mensual</td>
+                            <td>12</td>
+                            <td>Enero, Febrero, ... Diciembre</td>
+                        </tr>
+
+                        <tr data-period="Trimestral">
+                            <td>Trimestral</td>
+                            <td>4</td>
+                            <td>Trimestre 1 ... Trimestre 4</td>
+                        </tr>
+
+                        <tr data-period="Semestral">
+                            <td>Semestral</td>
+                            <td>2</td>
+                            <td>Semestre 1 y Semestre 2</td>
+                        </tr>
+
+                        <tr data-period="Anual">
+                            <td>Anual</td>
+                            <td>1</td>
+                            <td>Año completo</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-4">
+
+            <button type="submit"
+                    class="btn app-btn-primary">
+
+                <i class="bi bi-calendar-plus me-1"></i>
+                Generar períodos
+
+            </button>
+
+            <a asp-action="Index"
+               class="btn app-btn-outline">
+                Cancelar
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const periodicidad =
+                document.getElementById("periodicidad");
+
+            const preview =
+                document.getElementById("cantidadPreview");
+
+            const rows =
+                document.querySelectorAll("[data-period]");
+
+            const cantidades = {
+                "Todas": 19,
+                "Mensual": 12,
+                "Trimestral": 4,
+                "Semestral": 2,
+                "Anual": 1
+            };
+
+            function actualizar() {
+
+                const seleccion =
+                    periodicidad.value;
+
+                const cantidad =
+                    cantidades[seleccion] || 0;
+
+                preview.textContent =
+                    `${cantidad} período${cantidad === 1 ? "" : "s"}`;
+
+                rows.forEach(function (row) {
+
+                    const visible =
+                        seleccion === "Todas" ||
+                        row.dataset.period === seleccion;
+
+                    row.style.display =
+                        visible ? "" : "none";
+
+                });
+            }
+
+            periodicidad.addEventListener(
+                "change",
+                actualizar);
+
+            actualizar();
+
+        });
+    </script>
+
+}

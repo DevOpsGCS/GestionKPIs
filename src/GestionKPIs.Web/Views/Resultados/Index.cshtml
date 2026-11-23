@@ -1,0 +1,122 @@
+@model GestionKPIs.Web.Models.ViewModels.Resultados.ResultadoPerfilesViewModel
+
+@{
+    ViewData["Title"] = "Captura de resultados";
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Evaluación</span>
+        <h1 class="app-page-title">Captura de resultados</h1>
+        <p class="app-page-subtitle mb-0">
+            Selecciona un perfil para registrar los resultados de sus Áreas o Empleados.
+        </p>
+    </div>
+
+    <div>
+        <a asp-controller="ResultadoAreas"
+           asp-action="Index"
+           class="btn app-btn-primary">
+            <i class="bi bi-building me-1"></i>
+            Resultados por área
+        </a>
+    </div>
+</div>
+
+<partial name="_UiMessageModal" />
+
+<div class="app-card app-card-elevated">
+    <div class="table-responsive">
+        <table class="table app-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Perfil</th>
+                    <th>Tipo de sujeto</th>
+                    <th>Vigencia</th>
+                    <th class="text-center">Sujetos</th>
+                    <th class="text-center">Capturados</th>
+                    <th class="text-center">Sin completar</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            No hay perfiles de evaluación disponibles.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model.Items)
+                    {
+                        var sinCompletar = Math.Max(
+                            0,
+                            item.TotalSujetos - item.SujetosCapturados);
+
+                        <tr>
+                            <td class="fw-semibold">@item.Codigo</td>
+                            <td>@item.Nombre</td>
+                            <td>@item.TipoSujeto</td>
+                            <td>
+                                <div class="fw-semibold">@item.EsquemaCodigo</div>
+                                <div class="small text-muted">@item.VigenciaTexto</div>
+                            </td>
+                            <td class="text-center">@item.TotalSujetos</td>
+                            <td class="text-center">
+                                @if (item.TotalSujetos > 0 &&
+                                     item.SujetosCapturados == item.TotalSujetos)
+                                {
+                                    <span class="app-badge app-badge-success">
+                                        @item.SujetosCapturados de @item.TotalSujetos
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="app-badge app-badge-secondary">
+                                        @item.SujetosCapturados de @item.TotalSujetos
+                                    </span>
+                                }
+
+                                @if (item.SujetosParciales > 0)
+                                {
+                                    <div class="small text-muted mt-1">
+                                        @item.SujetosParciales parcial(es)
+                                    </div>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <span class="app-badge app-badge-secondary">
+                                    @sinCompletar
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-controller="ResultadosComunes"
+                                       asp-action="Configure"
+                                       asp-route-perfilId="@item.PerfilEvaluacionId"
+                                       class="btn app-action-btn app-action-edit"
+                                       title="Captura común del esquema"
+                                       aria-label="Captura común del esquema">
+                                        <i class="bi bi-people-fill"></i>
+                                    </a>
+
+                                    <a asp-action="Sujetos"
+                                       asp-route-perfilId="@item.PerfilEvaluacionId"
+                                       class="btn app-action-btn app-action-edit"
+                                       title="Captura por sujeto"
+                                       aria-label="Captura por sujeto">
+                                        <i class="bi bi-sliders"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,572 @@
+@model GestionKPIs.Web.Models.ViewModels.KpiSujetos.KpiSujetoConfigViewModel
+
+@{
+    ViewData["Title"] = "KPI por sujeto";
+}
+
+<div class="app-page-header mb-4">
+
+    <div>
+
+        <span class="app-page-kicker">
+            Evaluación
+        </span>
+
+        <h1 class="app-page-title">
+            Configurar KPI por sujeto
+        </h1>
+
+        <p class="app-page-subtitle mb-0">
+            Define los KPI específicos y su ponderación interna para este @Model.TipoSujeto.ToLowerInvariant().
+        </p>
+
+    </div>
+
+    <div>
+
+        <a asp-action="Index"
+           asp-route-perfilId="@Model.PerfilEvaluacionId"
+           class="btn app-btn-outline">
+
+            <i class="bi bi-arrow-left me-1"></i>
+            Volver a sujetos
+
+        </a>
+
+    </div>
+
+</div>
+
+<div class="app-card app-card-elevated mb-4">
+
+    <div class="row g-3">
+
+        <div class="col-md-3">
+            <div class="app-detail-label">Perfil</div>
+            <div class="app-detail-value">
+                @Model.PerfilCodigo - @Model.PerfilNombre
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="app-detail-label">Esquema</div>
+            <div class="app-detail-value">
+                @Model.EsquemaNombre
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="app-detail-label">Sujeto</div>
+            <div class="app-detail-value">
+                @Model.SujetoCodigo - @Model.SujetoNombre
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="app-detail-label">Nivel / detalle</div>
+            <div class="app-detail-value">
+                @if (!string.IsNullOrWhiteSpace(Model.NivelNombre))
+                {
+                    @Model.NivelNombre
+                }
+                else if (!string.IsNullOrWhiteSpace(Model.SujetoDetalle))
+                {
+                    @Model.SujetoDetalle
+                }
+                else
+                {
+                    @:No aplica
+                }
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<div class="alert alert-info border mb-4">
+    <i class="bi bi-info-circle me-1"></i>
+    Solo aparecen los componentes que <strong>no tienen KPI comunes</strong>.
+    Dentro de cada componente únicamente se muestran los KPI que fueron creados para ese componente.
+    Cada componente debe tener al menos un KPI específico y sus pesos deben sumar exactamente 100%.
+</div>
+
+<form asp-action="Configure"
+      method="post"
+      id="kpiSubjectForm">
+
+    @Html.HiddenFor(x => x.PerfilEvaluacionId)
+    @Html.HiddenFor(x => x.SujetoId)
+    @Html.HiddenFor(x => x.TipoSujeto)
+    @Html.HiddenFor(x => x.PerfilCodigo)
+    @Html.HiddenFor(x => x.PerfilNombre)
+    @Html.HiddenFor(x => x.EsquemaNombre)
+    @Html.HiddenFor(x => x.NivelNombre)
+    @Html.HiddenFor(x => x.SujetoCodigo)
+    @Html.HiddenFor(x => x.SujetoNombre)
+    @Html.HiddenFor(x => x.SujetoDetalle)
+    @Html.HiddenFor(x => x.PerfilRowVersion)
+
+    <div asp-validation-summary="All"
+         class="text-danger mb-3">
+    </div>
+
+    <div class="app-card app-card-elevated mb-4">
+
+        <div class="row g-3 align-items-end">
+
+            <div class="col-md-4">
+
+                <label asp-for="VigenciaDesde"
+                       class="form-label app-form-label">
+                </label>
+
+                <input asp-for="VigenciaDesde"
+                       type="date"
+                       class="form-control app-input" />
+
+                <span asp-validation-for="VigenciaDesde"
+                      class="text-danger">
+                </span>
+
+            </div>
+
+            <div class="col-md-8">
+
+                <div class="small text-muted pb-2">
+                    Si ya existe una configuración activa, una fecha posterior cerrará automáticamente la versión anterior el día previo y creará una nueva versión.
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    @for (var i = 0;
+        i < Model.Componentes.Count;
+        i++)
+    {
+        var componente = Model.Componentes[i];
+
+        <div class="app-card app-card-elevated mb-4 js-component-card"
+             data-component-weight="@componente.PesoComponentePct.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+
+            <input asp-for="Componentes[i].PerfilComponenteId"
+                   type="hidden" />
+
+            <input asp-for="Componentes[i].Codigo"
+                   type="hidden" />
+
+            <input asp-for="Componentes[i].Nombre"
+                   type="hidden" />
+
+            <input asp-for="Componentes[i].Orden"
+                   type="hidden" />
+
+            <input asp-for="Componentes[i].PesoComponentePct"
+                   type="hidden" />
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+
+                <div>
+
+                    <div class="small text-muted">
+                        Componente @componente.Orden
+                    </div>
+
+                    <h3 class="app-section-title mb-1">
+                        @componente.Nombre
+                    </h3>
+
+                    <div class="small text-muted">
+                        Peso en la evaluación final:
+                        <strong>@componente.PesoComponentePct.ToString("0.00")%</strong>
+                    </div>
+
+                </div>
+
+                <div class="subject-total-box">
+                    <span>Total interno</span>
+                    <strong class="js-total-interno">0.00%</strong>
+                </div>
+
+            </div>
+
+            <div class="row g-3 mb-3">
+
+                <div class="col-lg-6">
+
+                    <div class="input-group">
+
+                        <span class="input-group-text">
+                            <i class="bi bi-search"></i>
+                        </span>
+
+                        <input type="text"
+                               class="form-control app-input js-kpi-search"
+                               placeholder="Buscar KPI..." />
+
+                    </div>
+
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="alert alert-light border mb-0 py-2 px-3 small">
+                        La distribución interna debe sumar <strong>100%</strong>.
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="table-responsive subject-kpi-scroll">
+
+                <table class="table app-table align-middle mb-0">
+
+                    <thead>
+                        <tr>
+                            <th style="width:70px;">Usar</th>
+                            <th>KPI</th>
+                            <th>Periodicidad</th>
+                            <th style="width:180px;">Peso interno</th>
+                            <th style="width:160px;">Impacto final</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @for (var j = 0;
+                            j < componente.Kpis.Count;
+                            j++)
+                        {
+                            var kpi = componente.Kpis[j];
+
+                            var textoBusqueda =
+                                $"{kpi.Codigo} {kpi.Nombre} {kpi.Periodicidad}"
+                                    .ToLowerInvariant();
+
+                            <tr class="js-kpi-row"
+                                data-search="@textoBusqueda">
+
+                                <td>
+                                    <input asp-for="Componentes[i].Kpis[j].Seleccionado"
+                                           class="form-check-input js-kpi-check" />
+                                </td>
+
+                                <td>
+
+                                    <input asp-for="Componentes[i].Kpis[j].KpiId"
+                                           type="hidden" />
+
+                                    <input asp-for="Componentes[i].Kpis[j].Codigo"
+                                           type="hidden" />
+
+                                    <input asp-for="Componentes[i].Kpis[j].Nombre"
+                                           type="hidden" />
+
+                                    <input asp-for="Componentes[i].Kpis[j].Periodicidad"
+                                           type="hidden" />
+
+                                    <div class="fw-semibold">
+                                        @kpi.Codigo
+                                    </div>
+
+                                    <div>
+                                        @kpi.Nombre
+                                    </div>
+
+                                </td>
+
+                                <td>
+                                    @kpi.Periodicidad
+                                </td>
+
+                                <td>
+
+                                    <div class="input-group input-group-sm">
+
+                                        <input asp-for="Componentes[i].Kpis[j].PesoPct"
+                                               asp-format="{0:0.00}"
+                                               type="number"
+                                               min="0"
+                                               max="100"
+                                               step="any"
+                                               inputmode="decimal"
+                                               class="form-control js-kpi-weight" />
+
+                                        <span class="input-group-text">%</span>
+
+                                    </div>
+
+                                </td>
+
+                                <td>
+                                    <span class="js-impacto-final fw-semibold">
+                                        0.00%
+                                    </span>
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+    }
+
+    <div class="d-flex justify-content-end gap-2 mb-4">
+
+        <button type="submit"
+                class="btn app-btn-primary">
+            Guardar configuración
+        </button>
+
+        <a asp-action="Index"
+           asp-route-perfilId="@Model.PerfilEvaluacionId"
+           class="btn app-btn-outline">
+            Cancelar
+        </a>
+
+    </div>
+
+</form>
+
+@if (Model.Historial.Count > 0)
+{
+    <div class="app-card app-card-elevated mb-4">
+
+        <h3 class="app-section-title mb-3">
+            Historial de configuración
+        </h3>
+
+        <div class="table-responsive">
+
+            <table class="table app-table align-middle mb-0">
+
+                <thead>
+                    <tr>
+                        <th>Componente</th>
+                        <th>KPI</th>
+                        <th>Peso</th>
+                        <th>Desde</th>
+                        <th>Hasta</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in Model.Historial)
+                    {
+                        <tr>
+                            <td>@item.ComponenteNombre</td>
+                            <td>
+                                <span class="fw-semibold">@item.KpiCodigo</span>
+                                <div>@item.KpiNombre</div>
+                            </td>
+                            <td>@item.PesoPct.ToString("0.00")%</td>
+                            <td>@item.VigenciaDesde.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                @(item.VigenciaHasta.HasValue
+                                    ? item.VigenciaHasta.Value.ToString("dd/MM/yyyy")
+                                    : "Vigente")
+                            </td>
+                            <td>
+                                @if (item.Activo)
+                                {
+                                    <span class="app-badge app-badge-success">Activo</span>
+                                }
+                                else
+                                {
+                                    <span class="app-badge app-badge-secondary">Histórico</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+}
+
+<style>
+    .subject-kpi-scroll {
+        max-height: 390px;
+        overflow-y: auto;
+        border: 1px solid #e3e8ef;
+        border-radius: 8px;
+    }
+
+    .subject-kpi-scroll thead th {
+        position: sticky;
+        top: 0;
+        background: #fff;
+        z-index: 2;
+    }
+
+    .subject-total-box {
+        min-width: 125px;
+        padding: .65rem .9rem;
+        border: 1px solid #f2b8b5;
+        border-radius: 10px;
+        background: #fff7f6;
+        text-align: right;
+    }
+
+    .subject-total-box span {
+        display: block;
+        color: #667085;
+        font-size: .75rem;
+    }
+
+    .subject-total-box strong {
+        color: #b42318;
+        font-size: 1.25rem;
+    }
+
+    .subject-total-box.is-valid {
+        border-color: #a6e1c5;
+        background: #f0fff7;
+    }
+
+    .subject-total-box.is-valid strong {
+        color: #067647;
+    }
+</style>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            document
+                .querySelectorAll(".js-component-card")
+                .forEach(function (card) {
+
+                    const componentWeight =
+                        parseFloat(card.dataset.componentWeight || "0");
+
+                    const rows =
+                        card.querySelectorAll(".js-kpi-row");
+
+                    const search =
+                        card.querySelector(".js-kpi-search");
+
+                    const summary =
+                        card.querySelector(".subject-total-box");
+
+                    const totalElement =
+                        card.querySelector(".js-total-interno");
+
+                    function recalculate() {
+                        let total = 0;
+
+                        rows.forEach(function (row) {
+                            const check = row.querySelector(".js-kpi-check");
+                            const weight = row.querySelector(".js-kpi-weight");
+                            const impact = row.querySelector(".js-impacto-final");
+
+                            weight.disabled = !check.checked;
+
+                            if (!check.checked) {
+                                impact.textContent = "0.00%";
+                                return;
+                            }
+
+                            const value = parseFloat(weight.value || "0");
+
+                            if (!Number.isNaN(value)) {
+                                total += value;
+
+                                const finalImpact =
+                                    componentWeight * value / 100;
+
+                                impact.textContent =
+                                    finalImpact.toLocaleString(
+                                        "es-SV",
+                                        {
+                                            minimumFractionDigits: 2,
+                                            maximumFractionDigits: 2
+                                        }
+                                    ) + "%";
+                            }
+                        });
+
+                        const rounded =
+                            Math.round((total + Number.EPSILON) * 100) / 100;
+
+                        totalElement.textContent =
+                            rounded.toLocaleString(
+                                "es-SV",
+                                {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2
+                                }
+                            ) + "%";
+
+                        if (Math.abs(rounded - 100) < 0.005) {
+                            summary.classList.add("is-valid");
+                        } else {
+                            summary.classList.remove("is-valid");
+                        }
+                    }
+
+                    rows.forEach(function (row) {
+                        const check = row.querySelector(".js-kpi-check");
+                        const weight = row.querySelector(".js-kpi-weight");
+
+                        check.addEventListener("change", recalculate);
+
+                        weight.addEventListener("input", recalculate);
+
+                        weight.addEventListener("blur", function () {
+                            if (!weight.value) {
+                                recalculate();
+                                return;
+                            }
+
+                            const value = parseFloat(weight.value);
+
+                            if (!Number.isNaN(value)) {
+                                weight.value = value.toFixed(2);
+                            }
+
+                            recalculate();
+                        });
+                    });
+
+                    search.addEventListener("input", function () {
+                        const term = search.value.trim().toLowerCase();
+
+                        rows.forEach(function (row) {
+                            const text = row.dataset.search || "";
+                            row.style.display = text.includes(term) ? "" : "none";
+                        });
+                    });
+
+                    rows.forEach(function (row) {
+                        const weight = row.querySelector(".js-kpi-weight");
+
+                        if (weight.value) {
+                            const value = parseFloat(weight.value);
+
+                            if (!Number.isNaN(value)) {
+                                weight.value = value.toFixed(2);
+                            }
+                        }
+                    });
+
+                    recalculate();
+                });
+        });
+    </script>
+
+}

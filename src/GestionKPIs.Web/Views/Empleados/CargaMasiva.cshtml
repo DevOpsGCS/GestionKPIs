@@ -1,0 +1,382 @@
+@model GestionKPIs.Web.Models.ViewModels.Empleados.EmpleadoCargaMasivaViewModel
+
+@{
+    ViewData["Title"] = "Empleados";
+
+    var mensajeConfirmacion =
+        Model.RegistrosInvalidos > 0
+            ? $"Se procesarán {Model.RegistrosValidos} empleado(s) y {Model.RegistrosInvalidos} registro(s) con errores no serán guardados. ¿Desea continuar?"
+            : $"Se procesarán {Model.RegistrosValidos} empleado(s). ¿Desea continuar?";
+}
+
+<div class="app-page-header mb-4">
+
+    <div>
+        <span class="app-page-kicker">
+            Organización
+        </span>
+
+        <h1 class="app-page-title">
+            Carga masiva de empleados
+        </h1>
+
+        <p class="app-page-subtitle mb-0">
+            Primero valida el archivo y revisa los registros. La información solo se guarda cuando confirmas la carga.
+        </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 justify-content-end">
+        <a asp-action="DescargarPlantilla"
+           class="btn app-btn-outline">
+            <i class="bi bi-download me-1"></i>
+            Descargar plantilla
+        </a>
+
+        <a asp-action="Index"
+           class="btn app-btn-outline">
+            <i class="bi bi-arrow-left me-1"></i>
+            Volver
+        </a>
+    </div>
+
+</div>
+
+<partial name="_UiMessageModal" />
+<partial name="_UiConfirmModal" />
+
+<div class="app-card app-card-elevated mb-4">
+
+    <div class="row g-4">
+
+        <div class="col-lg-7">
+
+            <form asp-action="CargaMasiva"
+                  method="post"
+                  enctype="multipart/form-data">
+
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3">
+                </div>
+
+                <label asp-for="Archivo"
+                       class="form-label app-form-label">
+                </label>
+
+                <input asp-for="Archivo"
+                       type="file"
+                       class="form-control app-input"
+                       accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+
+                <span asp-validation-for="Archivo"
+                      class="text-danger d-block mt-1">
+                </span>
+
+                <div class="form-text mt-2">
+                    Solo se acepta la plantilla en formato <strong>.xlsx</strong>. Tamaño máximo: 5 MB.
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <button type="submit"
+                            class="btn app-btn-primary">
+                        <i class="bi bi-file-earmark-check me-1"></i>
+                        Validar y cargar
+                    </button>
+
+                    <a asp-action="Index"
+                       class="btn app-btn-outline">
+                        Cancelar
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+
+        <div class="col-lg-5">
+
+            <div class="border rounded-3 p-3 bg-light h-100">
+                <div class="fw-semibold mb-2">
+                    Validaciones aplicadas
+                </div>
+
+                <ul class="small text-muted mb-0 ps-3">
+                    <li>Todos los campos son obligatorios, excepto Correo electrónico.</li>
+                    <li>El código no puede existir en la base ni repetirse dentro del archivo.</li>
+                    <li>Dirección, Área y Nivel organizacional deben existir y estar activos.</li>
+                    <li>El Área debe pertenecer a la Dirección indicada.</li>
+                    <li>Las fechas deben ser válidas.</li>
+                    <li>La vigencia del nivel debe ser igual o posterior a la fecha de ingreso.</li>
+                    <li>La estructura debe conservar exactamente las 9 columnas de la plantilla.</li>
+                </ul>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+@if (Model.ErroresGenerales.Count > 0)
+{
+    <div class="app-card app-card-elevated mb-4">
+
+        <h3 class="app-section-title mb-3">
+            No fue posible validar el archivo
+        </h3>
+
+        <div class="table-responsive">
+            <table class="table app-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Campo</th>
+                        <th>Detalle</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var error in Model.ErroresGenerales)
+                    {
+                        <tr>
+                            <td class="fw-semibold">
+                                @error.Campo
+                            </td>
+                            <td class="text-danger">
+                                @error.Mensaje
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+}
+
+@if (Model.Filas.Count > 0)
+{
+    <div class="app-card app-card-elevated">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+
+            <div>
+                <h3 class="app-section-title mb-1">
+                    Resultado de validación
+                </h3>
+
+                <p class="text-muted mb-0">
+                    Revisa los registros antes de guardarlos en la base de datos.
+                </p>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+
+                <span class="badge bg-secondary">
+                    @Model.FilasProcesadas revisados
+                </span>
+
+                <span class="badge bg-success">
+                    @Model.RegistrosValidos correctos
+                </span>
+
+                @if (Model.RegistrosInvalidos > 0)
+                {
+                    <span class="badge bg-danger">
+                        @Model.RegistrosInvalidos con error
+                    </span>
+                }
+
+            </div>
+
+        </div>
+
+        @if (Model.PuedeGuardar)
+        {
+            <div class="alert @(Model.RegistrosInvalidos > 0 ? "alert-warning" : "alert-success") mb-4">
+                @if (Model.RegistrosInvalidos > 0)
+                {
+                    <span>
+                        Se pueden procesar <strong>@Model.RegistrosValidos empleado(s)</strong>.
+                        Los <strong>@Model.RegistrosInvalidos registro(s)</strong> con errores serán omitidos.
+                    </span>
+                }
+                else
+                {
+                    <span>
+                        Los <strong>@Model.RegistrosValidos empleado(s)</strong> están correctos y pueden guardarse.
+                    </span>
+                }
+            </div>
+        }
+
+        <div class="table-responsive carga-masiva-table-scroll">
+
+            <table class="table app-table align-middle mb-0 carga-masiva-table">
+
+                <thead>
+                    <tr>
+                        <th>Fila</th>
+                        <th>Código</th>
+                        <th>Nombre completo</th>
+                        <th>Cargo</th>
+                        <th>Dirección</th>
+                        <th>Área</th>
+                        <th>Nivel</th>
+                        <th>Ingreso</th>
+                        <th>Vigencia</th>
+                        <th>Validación</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var fila in Model.Filas)
+                    {
+                        <tr>
+                            <td>@fila.Fila</td>
+
+                            <td class="fw-semibold">
+                                @fila.Codigo
+                            </td>
+
+                            <td>
+                                @fila.NombreCompleto
+                            </td>
+
+                            <td>
+                                @fila.Cargo
+                            </td>
+
+                            <td>
+                                @fila.Direccion
+                            </td>
+
+                            <td>
+                                @fila.Area
+                            </td>
+
+                            <td>
+                                @fila.NivelOrganizacional
+                            </td>
+
+                            <td>
+                                @(fila.FechaIngreso.HasValue
+                                    ? fila.FechaIngreso.Value.ToString("dd/MM/yyyy")
+                                    : "-")
+                            </td>
+
+                            <td>
+                                @(fila.VigenciaDesde.HasValue
+                                    ? fila.VigenciaDesde.Value.ToString("dd/MM/yyyy")
+                                    : "-")
+                            </td>
+
+                            <td style="min-width: 240px;">
+                                @if (fila.EsValida)
+                                {
+                                    <span class="badge bg-success">
+                                        <i class="bi bi-check-lg me-1"></i>
+                                        OK
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger mb-1">
+                                        <i class="bi bi-x-lg me-1"></i>
+                                        Error
+                                    </span>
+
+                                    <ul class="small text-danger mb-0 ps-3">
+                                        @foreach (var error in fila.Errores)
+                                        {
+                                            <li>@error</li>
+                                        }
+                                    </ul>
+                                }
+                            </td>
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        @if (Model.PuedeGuardar)
+        {
+            <form id="guardarCargaMasivaForm"
+                  asp-action="GuardarCargaMasiva"
+                  method="post"
+                  class="d-none">
+
+                @Html.AntiForgeryToken()
+
+                <input type="hidden"
+                       name="tokenCarga"
+                       value="@Model.TokenCarga" />
+
+            </form>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+
+                <button type="button"
+                        class="btn app-btn-primary js-open-confirm"
+                        data-form-id="guardarCargaMasivaForm"
+                        data-title="Confirmar carga de empleados"
+                        data-message="@mensajeConfirmacion"
+                        data-confirm-text="Sí, guardar"
+                        data-confirm-class="btn-primary">
+
+                    <i class="bi bi-database-check me-1"></i>
+                    Guardar
+
+                </button>
+
+                <a asp-action="CargaMasiva"
+                   class="btn app-btn-outline">
+                    Cancelar
+                </a>
+
+            </div>
+        }
+
+    </div>
+}
+
+
+<style>
+    /*
+        La tabla de validación conserva su propio scroll.
+        Así, una carga de 50, 100 o 300 empleados no alarga
+        toda la pantalla.
+    */
+    .carga-masiva-table-scroll {
+        max-height: 520px;
+        overflow-y: auto;
+        overflow-x: auto;
+        border: 1px solid #e3e8ef;
+        border-radius: 8px;
+    }
+
+    .carga-masiva-table {
+        margin-bottom: 0;
+    }
+
+    .carga-masiva-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background: #ffffff;
+        box-shadow: inset 0 -1px 0 #d9e0ea;
+        white-space: nowrap;
+    }
+
+    .carga-masiva-table tbody td {
+        vertical-align: middle;
+    }
+</style>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

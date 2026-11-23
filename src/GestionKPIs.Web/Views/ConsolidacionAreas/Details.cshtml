@@ -1,0 +1,139 @@
+@model GestionKPIs.Web.Models.ViewModels.ConsolidacionAreas.ConsolidacionAreaDetalleViewModel
+
+@{
+    ViewData["Title"] = "Consolidación por área";
+
+    string BadgeEstado(string estado) => estado switch
+    {
+        "Calculada" => "text-bg-primary",
+        "Cerrada" => "text-bg-dark",
+        _ => "text-bg-warning"
+    };
+
+    string TextoEstado(string estado) => estado switch
+    {
+        "Calculada" => "Calculada",
+        "Cerrada" => "Cerrada",
+        _ => "Pendiente"
+    };
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Consolidación</span>
+        <h1 class="app-page-title">@Model.AreaCodigo - @Model.AreaNombre</h1>
+        <p class="app-page-subtitle mb-0">
+            Resultado consolidado por empleado para el período @Model.PeriodoNombre. No se genera una nota única del área.
+        </p>
+    </div>
+    <div>
+        <a asp-action="Index" class="btn app-btn-outline">
+            <i class="bi bi-arrow-left me-1"></i>Volver
+        </a>
+    </div>
+</div>
+
+<partial name="_UiMessageModal" />
+
+@if (Model.PeriodoCerrado)
+{
+    <div class="alert alert-warning d-flex align-items-start gap-2 mb-4">
+        <i class="bi bi-lock-fill mt-1"></i>
+        <div>
+            <div class="fw-semibold">Período cerrado</div>
+            <div class="small">La consolidación del área está disponible únicamente para consulta.</div>
+        </div>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Empleados</div>
+            <div class="app-detail-value fs-4">@Model.TotalEmpleados</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Calculados</div>
+            <div class="app-detail-value fs-4">@Model.EmpleadosCalculados / @Model.TotalEmpleados</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">KPI aprobados</div>
+            <div class="app-detail-value fs-4">@Model.KpisAprobados / @Model.TotalKpis</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Período</div>
+            <div class="app-detail-value">@Model.PeriodoNombre</div>
+        </div>
+    </div>
+</div>
+
+<div class="app-card app-card-elevated">
+    <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+        <div>
+            <h2 class="h5 mb-1">Consolidación individual de empleados</h2>
+            <div class="small text-muted">
+                Cada nota usa el perfil y las ponderaciones propias del empleado. El cálculo se ejecuta automáticamente cuando todos sus KPI quedan aprobados.
+            </div>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table app-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Empleado</th>
+                    <th>Perfil</th>
+                    <th class="text-center">Aprobación KPI</th>
+                    <th class="text-center">Estado</th>
+                    <th class="text-end">Nota final</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Empleados.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">No hay evaluaciones de empleados para esta área y período.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model.Empleados)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@item.EmpleadoCodigo</div>
+                                <div class="small text-muted">@item.EmpleadoNombre</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@item.PerfilCodigo</div>
+                                <div class="small text-muted">@item.PerfilNombre</div>
+                            </td>
+                            <td class="text-center fw-semibold">@item.KpisAprobados / @item.TotalKpis</td>
+                            <td class="text-center">
+                                <span class="badge rounded-pill @BadgeEstado(item.Estado)">@TextoEstado(item.Estado)</span>
+                            </td>
+                            <td class="text-end fw-semibold">@(item.NotaFinal.HasValue ? $"{item.NotaFinal.Value:N2}%" : "-")</td>
+                            <td class="text-end">
+                                <a asp-controller="ConsolidacionResultados"
+                                   asp-action="Details"
+                                   asp-route-id="@item.EvaluacionKpiId"
+                                   class="btn app-action-btn app-action-view"
+                                   title="Ver consolidación del empleado"
+                                   aria-label="Ver consolidación del empleado">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

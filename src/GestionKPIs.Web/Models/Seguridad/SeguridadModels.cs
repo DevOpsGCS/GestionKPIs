@@ -1,4 +1,4 @@
-using GestionKPIs.Web.Models.Enums;
+﻿using GestionKPIs.Web.Models.Enums;
 using GestionKPIs.Web.Models.Organizacion;
 
 namespace GestionKPIs.Web.Models.Seguridad;
@@ -83,6 +83,13 @@ public class Usuario
     public int RolId { get; set; }
 
     public int? EmpleadoId { get; set; }
+
+    /// <summary>
+    /// Si es true, el usuario puede operar empleados de cualquier área.
+    /// Si es false, su alcance se deriva del área actual del empleado vinculado.
+    /// </summary>
+    public bool AlcanceGlobal { get; set; }
+
     public bool Activo { get; set; } = true;
 
     public DateTimeOffset? FechaUltimoAcceso { get; set; }

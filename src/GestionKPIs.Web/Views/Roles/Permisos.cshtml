@@ -1,0 +1,100 @@
+﻿@model GestionKPIs.Web.Models.ViewModels.Seguridad.RolPermisosViewModel
+@{ ViewData["Title"] = "Matriz de permisos"; }
+<div class="app-page-header mb-4"><div><span class="app-page-kicker">Seguridad</span><h1 class="app-page-title">Matriz de permisos</h1><p class="app-page-subtitle mb-0"><strong>@Model.RolCodigo - @Model.RolNombre</strong>. Marca las acciones que podrá ejecutar este rol.</p></div><div><a asp-action="Index" class="btn app-btn-outline"><i class="bi bi-arrow-left me-1"></i>Volver a roles</a></div></div>
+<partial name="_UiMessageModal" />
+<div class="alert alert-info border"><i class="bi bi-info-circle me-1"></i>Los permisos controlan <strong>qué puede hacer</strong> el rol. El alcance por área controlará <strong>sobre qué empleados</strong> podrá hacerlo y se implementará en la siguiente fase.</div>
+<style>
+    .permission-checkbox {
+        width: 1.15rem;
+        height: 1.15rem;
+        border: 2px solid #55657a;
+        background-color: #fff;
+        cursor: pointer;
+        box-shadow: none;
+    }
+    .permission-checkbox:checked {
+        background-color: #173b67;
+        border-color: #173b67;
+    }
+    .permission-checkbox:focus {
+        border-color: #173b67;
+        box-shadow: 0 0 0 .18rem rgba(23,59,103,.18);
+    }
+</style>
+<form asp-action="Permisos" method="post">@Html.AntiForgeryToken()<input type="hidden" name="RolId" value="@Model.RolId" />
+@foreach(var modulo in Model.Modulos)
+{
+    <div class="app-card app-card-elevated mb-4 permission-module">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <div class="small text-muted">Módulo</div>
+                <h3 class="h5 mb-0">@modulo.Modulo</h3>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn app-btn-outline btn-module-check-all">
+                    <i class="bi bi-check2-square me-1"></i>Marcar todos
+                </button>
+                <button type="button" class="btn app-btn-outline btn-module-uncheck-all">
+                    <i class="bi bi-square me-1"></i>Desmarcar todos
+                </button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table app-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="min-width:220px">Recurso</th>
+                        @foreach(var accion in Model.Acciones)
+                        {
+                            <th class="text-center text-nowrap">@accion</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach(var recurso in modulo.Recursos)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@recurso.Recurso</td>
+                            @foreach(var accion in Model.Acciones)
+                            {
+                                <td class="text-center">
+                                    @if(recurso.Celdas.TryGetValue(accion,out var cell))
+                                    {
+                                        <div class="form-check d-inline-flex justify-content-center">
+                                            <input class="form-check-input permission-checkbox" type="checkbox" name="PermisoIds" value="@cell.PermisoId" checked="@cell.Seleccionado" title="@cell.Nombre" />
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+<div class="d-flex justify-content-end gap-2 sticky-bottom bg-white border-top py-3"><a asp-action="Index" class="btn app-btn-outline">Cancelar</a><button type="submit" class="btn app-btn-primary"><i class="bi bi-save me-1"></i>Guardar matriz</button></div></form>
+
+@section Scripts {
+<script>
+(() => {
+    document.querySelectorAll('.permission-module').forEach(module => {
+        const checkboxes = () => Array.from(
+            module.querySelectorAll('input.permission-checkbox[name="PermisoIds"]')
+        );
+
+        module.querySelector('.btn-module-check-all')?.addEventListener('click', () => {
+            checkboxes().forEach(x => x.checked = true);
+        });
+
+        module.querySelector('.btn-module-uncheck-all')?.addEventListener('click', () => {
+            checkboxes().forEach(x => x.checked = false);
+        });
+    });
+})();
+</script>
+}

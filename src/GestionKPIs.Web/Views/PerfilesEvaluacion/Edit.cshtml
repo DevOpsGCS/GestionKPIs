@@ -1,0 +1,42 @@
+@model GestionKPIs.Web.Models.ViewModels.PerfilesEvaluacion.PerfilEvaluacionFormViewModel
+
+@{
+    ViewData["Title"] = "Perfiles de evaluación";
+}
+
+<div class="app-page-header mb-4">
+
+    <div>
+
+        <span class="app-page-kicker">
+            Evaluación
+        </span>
+
+        <h1 class="app-page-title">
+            Editar perfil de evaluación
+        </h1>
+
+        <p class="app-page-subtitle mb-0">
+            Actualiza el perfil y la distribución de su ponderación total.
+        </p>
+
+    </div>
+
+</div>
+
+<div class="app-card app-card-elevated">
+
+    <form asp-action="Edit"
+          asp-route-id="@Model.PerfilEvaluacionId"
+          method="post">
+
+        <partial name="_Form"
+                 model="Model" />
+
+    </form>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

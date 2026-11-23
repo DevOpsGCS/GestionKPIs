@@ -1,0 +1,347 @@
+@model GestionKPIs.Web.Models.ViewModels.NivelesOrganizacionales.NivelOrganizacionalIndexViewModel
+
+@using GestionKPIs.Web.Security
+@inject IPermissionService PermissionService
+
+@{
+    ViewData["Title"] = "Niveles organizacionales";
+
+    var puedeCrear = await PermissionService.HasPermissionAsync(PermissionCodes.NivelOrganizacional.Crear);
+    var paginaInicial = Math.Max(1, Model.PaginaActual - 2);
+    var paginaFinal = Math.Min(Model.TotalPaginas, Model.PaginaActual + 2);
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Configuración</span>
+        <h1 class="app-page-title">Gestión de niveles organizacionales</h1>
+        <p class="app-page-subtitle mb-0">Administra los niveles utilizados para clasificar a los empleados y definir sus perfiles de evaluación.</p>
+    </div>
+
+    @if (puedeCrear)
+    {
+        <div>
+            <a asp-action="Create" class="btn app-btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>
+                Nuevo nivel
+            </a>
+        </div>
+    }
+</div>
+
+<partial name="_UiMessageModal" />
+<partial name="_UiConfirmModal" />
+
+<div class="app-card app-card-elevated">
+
+    <form id="nivelesFilterForm" method="get" asp-action="Index">
+        <input id="page" name="page" type="hidden" value="@Model.PaginaActual" />
+
+        <div class="row g-3 align-items-end mb-4">
+
+            <div class="col-lg-6">
+                <label for="q" class="form-label app-form-label">Búsqueda</label>
+                <input id="q"
+                       name="q"
+                       value="@Model.Busqueda"
+                       class="form-control app-input"
+                       autocomplete="off"
+                       placeholder="Buscar por código, nombre o descripción..." />
+            </div>
+
+            <div class="col-lg-3">
+                <label for="estado" class="form-label app-form-label">Estado</label>
+                <select id="estado" name="estado" class="form-select app-input">
+                    @if (Model.Estado == "activos")
+                    {
+                        <option value="activos" selected>Activos</option>
+                    }
+                    else
+                    {
+                        <option value="activos">Activos</option>
+                    }
+
+                    @if (Model.Estado == "inactivos")
+                    {
+                        <option value="inactivos" selected>Inactivos</option>
+                    }
+                    else
+                    {
+                        <option value="inactivos">Inactivos</option>
+                    }
+
+                    @if (Model.Estado == "todos")
+                    {
+                        <option value="todos" selected>Todos</option>
+                    }
+                    else
+                    {
+                        <option value="todos">Todos</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-lg-2">
+                <a asp-action="Index"
+                   asp-route-estado="todos"
+                   class="btn app-btn-outline w-100">
+                    <i class="bi bi-x-circle me-1"></i>
+                    Limpiar
+                </a>
+            </div>
+
+            <div class="col-lg-1 text-lg-end">
+                <div class="app-counter-text text-nowrap">
+                    @Model.TotalRegistros registro(s)
+                </div>
+            </div>
+
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table app-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Orden</th>
+                    <th>Código</th>
+                    <th>Nombre</th>
+                    <th>Descripción</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            <i class="bi bi-search fs-3 d-block mb-2"></i>
+                            No se encontraron niveles organizacionales con los filtros seleccionados.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td>@item.Orden</td>
+                            <td class="fw-semibold">@item.Codigo</td>
+                            <td>@item.Nombre</td>
+                            <td>
+                                @if (string.IsNullOrWhiteSpace(item.Descripcion))
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                                else
+                                {
+                                    @item.Descripcion
+                                }
+                            </td>
+                            <td>
+                                @if (item.Activo)
+                                {
+                                    <span class="app-badge app-badge-success">Activo</span>
+                                }
+                                else
+                                {
+                                    <span class="app-badge app-badge-secondary">Inactivo</span>
+                                }
+                            </td>
+
+                            <td class="text-end">
+                                <div class="app-actions">
+
+                                    <a asp-action="Details"
+                                       asp-route-id="@item.NivelOrganizacionalId"
+                                       class="btn app-action-btn app-action-view"
+                                       title="Ver detalle"
+                                       aria-label="Ver detalle">
+                                        <i class="bi bi-eye-fill"></i>
+                                    </a>
+
+                                    @if (item.Activo)
+                                    {
+                                        <a asp-action="Edit"
+                                           asp-route-id="@item.NivelOrganizacionalId"
+                                           class="btn app-action-btn app-action-edit"
+                                           title="Editar"
+                                           aria-label="Editar">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                    }
+
+                                    <form id="toggle-form-@item.NivelOrganizacionalId"
+                                          asp-action="ToggleEstado"
+                                          asp-route-id="@item.NivelOrganizacionalId"
+                                          method="post"
+                                          class="d-none">
+
+                                        @Html.AntiForgeryToken()
+
+                                        <input type="hidden"
+                                               name="rowVersion"
+                                               value="@item.RowVersion" />
+
+                                        <input type="hidden"
+                                               name="returnEstado"
+                                               value="@Model.Estado" />
+
+                                        <input type="hidden"
+                                               name="returnQ"
+                                               value="@Model.Busqueda" />
+
+                                        <input type="hidden"
+                                               name="returnPage"
+                                               value="@Model.PaginaActual" />
+                                    </form>
+
+                                    @if (item.Activo)
+                                    {
+                                        <button type="button"
+                                                class="btn app-action-btn app-action-delete js-open-confirm"
+                                                title="Inactivar"
+                                                aria-label="Inactivar"
+                                                data-form-id="toggle-form-@item.NivelOrganizacionalId"
+                                                data-title="Confirmar inactivación"
+                                                data-message="¿Seguro que desea inactivar el nivel organizacional '@item.Nombre'?"
+                                                data-confirm-text="Sí, inactivar"
+                                                data-confirm-class="btn-danger">
+                                            <i class="bi bi-trash-fill"></i>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button"
+                                                class="btn app-action-btn app-action-restore js-open-confirm"
+                                                title="Restaurar"
+                                                aria-label="Restaurar"
+                                                data-form-id="toggle-form-@item.NivelOrganizacionalId"
+                                                data-title="Confirmar restauración"
+                                                data-message="¿Seguro que desea restaurar el nivel organizacional '@item.Nombre'?"
+                                                data-confirm-text="Sí, restaurar"
+                                                data-confirm-class="btn-success">
+                                            <i class="bi bi-arrow-clockwise"></i>
+                                        </button>
+                                    }
+
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalRegistros > 0)
+    {
+        <div class="app-pagination-bar">
+
+            <div class="app-pagination-info">
+                Mostrando @Model.RegistroInicial–@Model.RegistroFinal
+                de @Model.TotalRegistros registros
+            </div>
+
+            @if (Model.TotalPaginas > 1)
+            {
+                <nav aria-label="Paginación">
+                    <ul class="pagination pagination-sm app-pagination mb-0">
+
+                        <li class="page-item @(Model.PaginaActual <= 1 ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-q="@Model.Busqueda"
+                               asp-route-estado="@Model.Estado"
+                               asp-route-page="@(Model.PaginaActual - 1)">‹</a>
+                        </li>
+
+                        @if (paginaInicial > 1)
+                        {
+                            <li class="page-item">
+                                <a class="page-link"
+                                   asp-action="Index"
+                                   asp-route-q="@Model.Busqueda"
+                                   asp-route-estado="@Model.Estado"
+                                   asp-route-page="1">1</a>
+                            </li>
+
+                            @if (paginaInicial > 2)
+                            {
+                                <li class="page-item disabled">
+                                    <span class="page-link">…</span>
+                                </li>
+                            }
+                        }
+
+                        @for (var i = paginaInicial; i <= paginaFinal; i++)
+                        {
+                            <li class="page-item @(i == Model.PaginaActual ? "active" : "")">
+                                <a class="page-link"
+                                   asp-action="Index"
+                                   asp-route-q="@Model.Busqueda"
+                                   asp-route-estado="@Model.Estado"
+                                   asp-route-page="@i">@i</a>
+                            </li>
+                        }
+
+                        @if (paginaFinal < Model.TotalPaginas)
+                        {
+                            @if (paginaFinal < Model.TotalPaginas - 1)
+                            {
+                                <li class="page-item disabled">
+                                    <span class="page-link">…</span>
+                                </li>
+                            }
+
+                            <li class="page-item">
+                                <a class="page-link"
+                                   asp-action="Index"
+                                   asp-route-q="@Model.Busqueda"
+                                   asp-route-estado="@Model.Estado"
+                                   asp-route-page="@Model.TotalPaginas">@Model.TotalPaginas</a>
+                            </li>
+                        }
+
+                        <li class="page-item @(Model.PaginaActual >= Model.TotalPaginas ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-q="@Model.Busqueda"
+                               asp-route-estado="@Model.Estado"
+                               asp-route-page="@(Model.PaginaActual + 1)">›</a>
+                        </li>
+
+                    </ul>
+                </nav>
+            }
+
+        </div>
+    }
+
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const form = document.getElementById("nivelesFilterForm");
+            const pageInput = document.getElementById("page");
+            const searchInput = document.getElementById("q");
+            const estadoSelect = document.getElementById("estado");
+            let searchTimer;
+
+            function submitDesdePrimeraPagina() {
+                pageInput.value = "1";
+                form.submit();
+            }
+
+            estadoSelect.addEventListener("change", submitDesdePrimeraPagina);
+
+            searchInput.addEventListener("input", function () {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(submitDesdePrimeraPagina, 450);
+            });
+        });
+    </script>
+}

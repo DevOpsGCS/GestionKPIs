@@ -1,0 +1,317 @@
+@model GestionKPIs.Web.Models.ViewModels.Resultados.ResultadoSujetosViewModel
+
+@{
+    ViewData["Title"] = "Sujetos para resultados";
+    var paginaInicial = Math.Max(1, Model.PaginaActual - 2);
+    var paginaFinal = Math.Min(Model.TotalPaginas, Model.PaginaActual + 2);
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Resultados</span>
+        <h1 class="app-page-title">Resultados por @Model.TipoSujeto</h1>
+        <p class="app-page-subtitle mb-0">
+            @Model.PerfilCodigo - @Model.PerfilNombre
+        </p>
+        <div class="small text-muted mt-1">
+            @Model.EsquemaCodigo · Vigencia @Model.VigenciaTexto
+        </div>
+    </div>
+
+    <div>
+        <a asp-action="Index" class="btn app-btn-outline">
+            <i class="bi bi-arrow-left me-1"></i>
+            Volver a perfiles
+        </a>
+    </div>
+</div>
+
+<partial name="_UiMessageModal" />
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Capturas completas</div>
+            <div class="app-detail-value fs-5">@Model.TotalCapturados de @Model.TotalRegistros</div>
+            <div class="small text-muted mt-1">
+                Tienen todas las capturas esperadas de la vigencia.
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Capturas incompletas / corrección</div>
+            <div class="app-detail-value fs-5">@Model.TotalParciales</div>
+            <div class="small text-muted mt-1">
+                Tienen capturas pendientes o uno o más KPI devueltos para corrección.
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Sin captura</div>
+            <div class="app-detail-value fs-5">@Model.TotalPendientes</div>
+            <div class="small text-muted mt-1">
+                Todavía no tienen resultados registrados.
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="app-card app-card-elevated">
+    <form id="filterForm" method="get" asp-action="Sujetos">
+        <input type="hidden" name="perfilId" value="@Model.PerfilEvaluacionId" />
+        <input id="page" type="hidden" name="page" value="@Model.PaginaActual" />
+
+        <div class="row g-3 align-items-end mb-4">
+            <div class="col-lg-5">
+                <label for="q" class="form-label app-form-label">Buscar</label>
+                <input id="q"
+                       name="q"
+                       value="@Model.Busqueda"
+                       class="form-control app-input"
+                       autocomplete="off"
+                       placeholder="Buscar por código o nombre..." />
+            </div>
+
+            <div class="col-lg-3">
+                <label for="estado" class="form-label app-form-label">Estado</label>
+                <select id="estado" name="estado" class="form-select app-input">
+                    @if (Model.EstadoFiltro == "Todos")
+                    {
+                        <option value="Todos" selected>Todos</option>
+                    }
+                    else
+                    {
+                        <option value="Todos">Todos</option>
+                    }
+
+                    @if (Model.EstadoFiltro == "PorHacer")
+                    {
+                        <option value="PorHacer" selected>Por hacer</option>
+                    }
+                    else
+                    {
+                        <option value="PorHacer">Por hacer</option>
+                    }
+
+                    @if (Model.EstadoFiltro == "Borrador")
+                    {
+                        <option value="Borrador" selected>En borrador</option>
+                    }
+                    else
+                    {
+                        <option value="Borrador">En borrador</option>
+                    }
+
+                    @if (Model.EstadoFiltro == "EnRevision")
+                    {
+                        <option value="EnRevision" selected>En revisión</option>
+                    }
+                    else
+                    {
+                        <option value="EnRevision">En revisión</option>
+                    }
+
+                    @if (Model.EstadoFiltro == "Correccion")
+                    {
+                        <option value="Correccion" selected>Corrección pendiente</option>
+                    }
+                    else
+                    {
+                        <option value="Correccion">Corrección pendiente</option>
+                    }
+
+                    @if (Model.EstadoFiltro == "Aprobado")
+                    {
+                        <option value="Aprobado" selected>Aprobado</option>
+                    }
+                    else
+                    {
+                        <option value="Aprobado">Aprobado</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-lg-2">
+                <a asp-action="Sujetos"
+                   asp-route-perfilId="@Model.PerfilEvaluacionId"
+                   class="btn app-btn-outline w-100">
+                    Limpiar
+                </a>
+            </div>
+
+            <div class="col-lg-2 text-lg-end">
+                <div class="app-counter-text text-nowrap">@Model.TotalRegistros</div>
+            </div>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table app-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>@Model.TipoSujeto</th>
+                    <th>Estado</th>
+                    <th class="text-center">Avance</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="5" class="text-center py-5 text-muted">
+                            No se encontraron sujetos para este perfil.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@item.Codigo</td>
+                            <td>@item.Nombre</td>
+                            <td>
+                                @if (item.EstadoFlujo == "Aprobado")
+                                {
+                                    <span class="app-badge app-badge-success">
+                                        <i class="bi bi-check-circle-fill me-1"></i>
+                                        Aprobado
+                                    </span>
+                                }
+                                else if (item.EstadoFlujo == "Correccion")
+                                {
+                                    <span class="badge rounded-pill text-bg-danger">
+                                        <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                        Corrección pendiente
+                                    </span>
+                                }
+                                else if (item.EstadoFlujo == "EnRevision")
+                                {
+                                    <span class="badge rounded-pill text-bg-info">
+                                        <i class="bi bi-hourglass-split me-1"></i>
+                                        En revisión
+                                    </span>
+                                }
+                                else if (item.EstadoFlujo == "Borrador")
+                                {
+                                    <span class="badge rounded-pill text-bg-warning">
+                                        <i class="bi bi-pencil-square me-1"></i>
+                                        En borrador
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="app-badge app-badge-secondary">
+                                        <i class="bi bi-circle me-1"></i>
+                                        Por hacer
+                                    </span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <span class="fw-semibold">
+                                    @item.CapturasRealizadas de @item.CapturasEsperadas
+                                </span>
+                                @if (item.KpisDevueltos > 0)
+                                {
+                                    <div class="small text-danger">
+                                        @item.KpisDevueltos KPI @(item.KpisDevueltos == 1 ? "por corregir" : "por corregir")
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="small text-muted">capturas</div>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Configure"
+                                   asp-route-perfilId="@Model.PerfilEvaluacionId"
+                                   asp-route-sujetoId="@item.SujetoId"
+                                   class="btn app-action-btn app-action-configure"
+                                   title="Capturar resultados"
+                                   aria-label="Capturar resultados">
+                                    <i class="bi bi-sliders"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalRegistros > 0)
+    {
+        <div class="app-pagination-bar">
+            <div class="app-pagination-info">
+                Mostrando @Model.RegistroInicial–@Model.RegistroFinal de @Model.TotalRegistros
+            </div>
+
+            @if (Model.TotalPaginas > 1)
+            {
+                <nav aria-label="Paginación">
+                    <ul class="pagination pagination-sm app-pagination mb-0">
+                        <li class="page-item @(Model.PaginaActual <= 1 ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-action="Sujetos"
+                               asp-route-perfilId="@Model.PerfilEvaluacionId"
+                               asp-route-q="@Model.Busqueda"
+                               asp-route-estado="@Model.EstadoFiltro"
+                               asp-route-page="@(Model.PaginaActual - 1)">‹</a>
+                        </li>
+
+                        @for (var i = paginaInicial; i <= paginaFinal; i++)
+                        {
+                            <li class="page-item @(i == Model.PaginaActual ? "active" : "")">
+                                <a class="page-link"
+                                   asp-action="Sujetos"
+                                   asp-route-perfilId="@Model.PerfilEvaluacionId"
+                                   asp-route-q="@Model.Busqueda"
+                                   asp-route-estado="@Model.EstadoFiltro"
+                                   asp-route-page="@i">@i</a>
+                            </li>
+                        }
+
+                        <li class="page-item @(Model.PaginaActual >= Model.TotalPaginas ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-action="Sujetos"
+                               asp-route-perfilId="@Model.PerfilEvaluacionId"
+                               asp-route-q="@Model.Busqueda"
+                               asp-route-estado="@Model.EstadoFiltro"
+                               asp-route-page="@(Model.PaginaActual + 1)">›</a>
+                        </li>
+                    </ul>
+                </nav>
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const form = document.getElementById("filterForm");
+            const q = document.getElementById("q");
+            const estado = document.getElementById("estado");
+            const page = document.getElementById("page");
+            let timer;
+
+            function submitNow() {
+                page.value = "1";
+                form.submit();
+            }
+
+            q.addEventListener("input", function () {
+                clearTimeout(timer);
+                timer = setTimeout(submitNow, 450);
+            });
+
+            estado.addEventListener("change", submitNow);
+        });
+    </script>
+}

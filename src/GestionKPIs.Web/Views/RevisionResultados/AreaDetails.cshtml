@@ -1,0 +1,230 @@
+﻿@model GestionKPIs.Web.Models.ViewModels.RevisionResultados.RevisionAreaDetalleViewModel
+
+@{
+    ViewData["Title"] = "Revisar área";
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Revisión por área</span>
+        <h1 class="app-page-title">@Model.AreaCodigo - @Model.AreaNombre</h1>
+        <p class="app-page-subtitle mb-0">
+            Revisa el estado de cada empleado antes de aprobar masivamente los KPI pendientes del área.
+        </p>
+    </div>
+
+    <div>
+        <a asp-action="Areas" class="btn app-btn-outline">
+            <i class="bi bi-arrow-left me-1"></i>
+            Volver a áreas
+        </a>
+    </div>
+</div>
+
+<partial name="_UiMessageModal" />
+
+@if (Model.PeriodoCerrado)
+{
+    <div class="alert alert-warning d-flex align-items-start gap-2 mb-4">
+        <i class="bi bi-lock-fill mt-1"></i>
+        <div>
+            <div class="fw-semibold">Período cerrado</div>
+            <div class="small">El área se muestra en modo consulta. No es posible aprobar KPI hasta reabrir el período.</div>
+        </div>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Período</div>
+            <div class="app-detail-value">@Model.PeriodoNombre</div>
+            <div class="small text-muted mt-1">@Model.Periodicidad</div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Empleados</div>
+            <div class="app-detail-value fs-5">@Model.TotalEmpleados</div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">KPI</div>
+            <div class="app-detail-value fs-5">@Model.TotalKpis</div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Pendientes</div>
+            <div class="app-detail-value fs-5">@Model.KpisPendientes</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Devueltos / corrección</div>
+            <div class="app-detail-value fs-5">@Model.KpisDevueltos</div>
+        </div>
+    </div>
+</div>
+
+<div class="app-card app-card-elevated">
+    <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap mb-3">
+        <div>
+            <h2 class="h5 mb-1">Empleados del área</h2>
+            <div class="small text-muted">
+                La aprobación por área solo afecta KPI en estado En revisión o Reenviado. Los KPI devueltos conservan su corrección pendiente.
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap">
+            <a asp-controller="EvidenciasEvaluacion"
+               asp-action="Area"
+               asp-route-areaId="@Model.AreaId"
+               asp-route-periodoId="@Model.PeriodoId"
+               asp-route-soloLectura="true"
+               asp-route-returnUrl="@returnUrl"
+               class="btn app-btn-outline">
+                <i class="bi bi-paperclip me-1"></i>
+                Evidencias del área
+            </a>
+
+            @if (!Model.PeriodoCerrado && Model.KpisPendientes > 0)
+            {
+                <button type="button"
+                        class="btn btn-success"
+                        data-bs-toggle="modal"
+                        data-bs-target="#aprobarAreaModal">
+                    <i class="bi bi-check2-all me-1"></i>
+                    Aprobar área completa
+                </button>
+            }
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table app-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Empleado</th>
+                    <th>Perfil</th>
+                    <th class="text-center">KPI</th>
+                    <th class="text-center">Pendientes</th>
+                    <th class="text-center">Aprobados</th>
+                    <th class="text-center">Devueltos</th>
+                    <th class="text-center">Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Empleados.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            No hay evaluaciones de empleados para esta área y período.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model.Empleados)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@item.EmpleadoCodigo</div>
+                                <div class="small text-muted">@item.EmpleadoNombre</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@item.PerfilCodigo</div>
+                                <div class="small text-muted">@item.PerfilNombre</div>
+                            </td>
+                            <td class="text-center">@item.TotalKpis</td>
+                            <td class="text-center">@item.KpisPendientes</td>
+                            <td class="text-center">@item.KpisAprobados</td>
+                            <td class="text-center">@item.KpisDevueltos</td>
+                            <td class="text-center">
+                                @if (item.EstadoResumen == "CorreccionPendiente")
+                                {
+                                    <span class="badge rounded-pill text-bg-danger">Corrección pendiente</span>
+                                }
+                                else if (item.EstadoResumen == "EnRevision")
+                                {
+                                    <span class="badge rounded-pill text-bg-warning">En revisión</span>
+                                }
+                                else if (item.EstadoResumen == "Aprobado")
+                                {
+                                    <span class="app-badge app-badge-success">Aprobado</span>
+                                }
+                                else
+                                {
+                                    <span class="app-badge app-badge-secondary">Pendiente</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Details"
+                                   asp-route-id="@item.ReferenciaEvaluacionKpiId"
+                                   class="btn app-action-btn app-action-view"
+                                   title="Revisar empleado"
+                                   aria-label="Revisar empleado">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (!Model.PeriodoCerrado && Model.KpisPendientes > 0)
+{
+    <div class="modal fade" id="aprobarAreaModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title">Aprobar área completa</h5>
+                        <div class="small text-muted">@Model.AreaCodigo - @Model.AreaNombre</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="fs-3 text-success">
+                            <i class="bi bi-check2-all"></i>
+                        </div>
+                        <div>
+                            <p class="mb-2 fw-semibold">¿Confirma la aprobación masiva del área?</p>
+                            <p class="mb-2 text-muted small">
+                                Se aprobarán <strong>@Model.KpisPendientes KPI</strong> en revisión o reenviados correspondientes a los empleados del área.
+                            </p>
+                            @if (Model.KpisDevueltos > 0)
+                            {
+                                <div class="alert alert-warning py-2 px-3 mb-0 small">
+                                    <i class="bi bi-exclamation-triangle me-1"></i>
+                                    Hay @Model.KpisDevueltos KPI devueltos. Esos KPI no serán aprobados y permanecerán en corrección pendiente.
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn app-btn-outline" data-bs-dismiss="modal">Cancelar</button>
+                    <form method="post" asp-action="AprobarArea" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="AreaId" value="@Model.AreaId" />
+                        <input type="hidden" name="PeriodoId" value="@Model.PeriodoId" />
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check2-all me-1"></i>
+                            Sí, aprobar área
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}

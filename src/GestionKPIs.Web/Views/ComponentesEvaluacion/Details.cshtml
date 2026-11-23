@@ -1,0 +1,93 @@
+﻿@model GestionKPIs.Web.Models.ViewModels.ComponentesEvaluacion.ComponenteEvaluacionDetailsViewModel
+
+@using GestionKPIs.Web.Security
+@inject IPermissionService PermissionService
+
+@{
+    ViewData["Title"] = "Componentes de evaluación";
+    var puedeEditar =
+        await PermissionService.HasPermissionAsync(PermissionCodes.Componente.Editar);
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Evaluación</span>
+        <h1 class="app-page-title">Detalle de componente de evaluación</h1>
+        <p class="app-page-subtitle mb-0">
+            Consulta la información registrada del componente de evaluación.
+        </p>
+    </div>
+</div>
+
+<div class="app-card app-card-elevated mb-4">
+    <div class="row g-4">
+
+        <div class="col-md-2">
+            <div class="app-detail-label">Orden</div>
+            <div class="app-detail-value">@Model.Orden</div>
+        </div>
+
+        <div class="col-md-2">
+            <div class="app-detail-label">Código</div>
+            <div class="app-detail-value">@Model.Codigo</div>
+        </div>
+
+        <div class="col-md-5">
+            <div class="app-detail-label">Nombre</div>
+            <div class="app-detail-value">@Model.Nombre</div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="app-detail-label">Estado</div>
+            <span class="app-badge @(Model.Activo ? "app-badge-success" : "app-badge-secondary")">
+                @(Model.Activo ? "Activo" : "Inactivo")
+            </span>
+        </div>
+
+        <div class="col-12">
+            <div class="app-detail-label">Descripción</div>
+            <div class="app-detail-value">
+                @(string.IsNullOrWhiteSpace(Model.Descripcion) ? "-" : Model.Descripcion)
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="app-card app-card-elevated">
+
+    <h3 class="app-section-title mb-3">Auditoría</h3>
+
+    <div class="row g-4">
+
+        <div class="col-md-6">
+            <div class="app-detail-label">Creado por</div>
+            <div class="app-detail-value">
+                @(string.IsNullOrWhiteSpace(Model.UsuarioCreacion) ? "-" : Model.UsuarioCreacion)
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="app-detail-label">Fecha creación</div>
+            <div class="app-detail-value">
+                @Model.FechaCreacion.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+            </div>
+        </div>
+
+    </div>
+
+    <div class="d-flex justify-content-end gap-2 mt-4">
+
+        @if (puedeEditar && Model.Activo)
+        {
+            <a asp-action="Edit"
+               asp-route-id="@Model.ComponenteEvaluacionId"
+               class="btn app-btn-primary">
+                Editar
+            </a>
+        }
+
+        <a asp-action="Index" class="btn app-btn-outline">Volver</a>
+    </div>
+
+</div>

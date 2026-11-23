@@ -1,0 +1,263 @@
+@model GestionKPIs.Web.Models.ViewModels.ResultadoAreas.ResultadoAreaConfigureViewModel
+
+@{
+    ViewData["Title"] = "Resultados por área";
+    var periodoCerrado = !string.Equals(Model.EstadoPeriodo, "Abierto", StringComparison.OrdinalIgnoreCase);
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Resultados</span>
+        <h1 class="app-page-title">Captura de resultados por área</h1>
+        <p class="app-page-subtitle mb-0">@Model.AreaCodigo - @Model.AreaNombre</p>
+        <div class="small text-muted mt-1">@Model.DireccionNombre · @Model.EsquemaCodigo - @Model.EsquemaNombre</div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        @if (Model.PeriodoId.HasValue)
+        {
+            <a asp-controller="EvidenciasEvaluacion"
+               asp-action="Area"
+               asp-route-areaId="@Model.AreaId"
+               asp-route-periodoId="@Model.PeriodoId"
+               asp-route-returnUrl="@returnUrl"
+               class="btn app-btn-outline">
+                <i class="bi bi-paperclip me-1"></i>Evidencia del área
+            </a>
+        }
+        <a asp-action="Index" asp-route-esquemaId="@Model.EsquemaEvaluacionId" class="btn app-btn-outline">
+            <i class="bi bi-arrow-left me-1"></i>Volver a áreas
+        </a>
+    </div>
+</div>
+
+<partial name="_UiMessageModal" />
+
+@if (Model.EmpleadosExcluidos > 0)
+{
+    <div class="alert alert-warning border mb-4">
+        <i class="bi bi-exclamation-triangle me-1"></i>
+        @Model.EmpleadosExcluidos empleado(s) no se incluyen porque no tienen un nivel vigente o un perfil único para este esquema.
+    </div>
+}
+
+<div class="app-card app-card-elevated mb-4">
+    <form method="get" asp-action="Configure" id="periodFilterForm">
+        <input type="hidden" name="esquemaId" value="@Model.EsquemaEvaluacionId" />
+        <input type="hidden" name="areaId" value="@Model.AreaId" />
+        <div class="row g-3 align-items-end">
+            <div class="col-lg-4">
+                <label for="periodoId" class="form-label app-form-label">Período</label>
+                <select name="periodoId" id="periodoId" class="form-select app-input">
+                    @foreach (var periodo in Model.Periodos)
+                    {
+                        if (Model.PeriodoId == periodo.PeriodoId)
+                        {
+                            <option value="@periodo.PeriodoId" selected>@periodo.Nombre · @periodo.Periodicidad · @periodo.Estado</option>
+                        }
+                        else
+                        {
+                            <option value="@periodo.PeriodoId">@periodo.Nombre · @periodo.Periodicidad · @periodo.Estado</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-lg-8"><div class="small text-muted pb-2">Selecciona el período antes de capturar. La evidencia del área también queda asociada a este período.</div></div>
+        </div>
+    </form>
+</div>
+
+@if (!Model.PeriodoId.HasValue)
+{
+    <div class="app-card app-card-elevated"><div class="alert alert-info mb-0">No existen períodos compatibles con los KPI asignados al área.</div></div>
+    return;
+}
+
+@if (periodoCerrado)
+{
+    <div class="alert alert-warning d-flex align-items-start gap-2 mb-4">
+        <i class="bi bi-lock-fill mt-1"></i>
+        <div><div class="fw-semibold">Período cerrado</div><div class="small">La captura y la evidencia están en modo consulta hasta reabrir el período.</div></div>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="app-card app-card-elevated h-100"><div class="app-detail-label">Período</div><div class="app-detail-value">@Model.PeriodoNombre</div><div class="small text-muted">@Model.EstadoPeriodo</div></div></div>
+    <div class="col-md-3"><div class="app-card app-card-elevated h-100"><div class="app-detail-label">Empleados incluidos</div><div class="app-detail-value">@Model.EmpleadosIncluidos</div></div></div>
+    <div class="col-md-3"><div class="app-card app-card-elevated h-100"><div class="app-detail-label">Perfiles detectados</div><div class="app-detail-value">@Model.Perfiles.Count</div></div></div>
+    <div class="col-md-3"><div class="app-card app-card-elevated h-100"><div class="app-detail-label">KPI por área</div><div class="app-detail-value">@Model.Lineas.Count</div></div></div>
+</div>
+
+<div class="app-card app-card-elevated mb-4">
+    <h3 class="app-section-title mb-3">Perfiles presentes en el área</h3>
+    <div class="d-flex gap-2 flex-wrap">
+        @foreach (var perfil in Model.Perfiles)
+        {
+            <span class="badge bg-light text-dark border p-2">@perfil.Codigo · @perfil.NivelNombre · @perfil.TotalEmpleados emp.</span>
+        }
+    </div>
+</div>
+
+<div class="alert alert-info border mb-4">
+    <i class="bi bi-info-circle me-1"></i>
+    Guardar un resultado por área reemplaza la captura individual de los empleados incluidos para ese KPI y período. Si un resultado estaba en revisión, vuelve a <strong>Corrección pendiente</strong>. Los aprobados permanecen bloqueados hasta usar <strong>Enviar a borrador</strong> desde Consolidación.
+</div>
+
+<form asp-action="Configure" method="post">
+    @Html.AntiForgeryToken()
+    <input asp-for="EsquemaEvaluacionId" type="hidden" />
+    <input asp-for="AreaId" type="hidden" />
+    <input asp-for="PeriodoId" type="hidden" />
+    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+    @if (Model.Componentes.Count == 0)
+    {
+        <div class="app-card app-card-elevated"><div class="alert alert-info mb-0">No hay KPI por área aplicables para el período seleccionado.</div></div>
+    }
+    else
+    {
+        foreach (var componente in Model.Componentes)
+        {
+            <div class="app-card app-card-elevated mb-4">
+                <div class="mb-3"><div class="small text-muted">@componente.Codigo</div><h2 class="h5 mb-0">@componente.Nombre</h2></div>
+
+                @foreach (var lineaIndex in componente.IndicesLineas)
+                {
+                    var linea = Model.Lineas[lineaIndex];
+                    <input asp-for="Lineas[lineaIndex].ComponenteEvaluacionId" type="hidden" />
+                    <input asp-for="Lineas[lineaIndex].KpiId" type="hidden" />
+                    <input asp-for="Lineas[lineaIndex].PeriodoId" type="hidden" />
+                    <input asp-for="Lineas[lineaIndex].KpiMetodoId" type="hidden" />
+
+                    <div class="border rounded-3 p-3 mb-3">
+                        <div class="row g-3">
+                            <div class="col-lg-8">
+                                <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                                    <span class="fw-semibold">@linea.KpiCodigo</span><span>@linea.KpiNombre</span>
+                                    @if (linea.EstadoArea == "Aprobado") { <span class="app-badge app-badge-success">Aprobado</span> }
+                                    else if (linea.EstadoArea == "Uniforme") { <span class="badge bg-success-subtle text-success-emphasis">Uniforme</span> }
+                                    else if (linea.EstadoArea == "Diferente") { <span class="badge bg-warning text-dark">Diferente</span> }
+                                    else if (linea.EstadoArea == "Parcial") { <span class="badge bg-warning text-dark">Parcial</span> }
+                                    else { <span class="app-badge app-badge-secondary">@linea.EstadoArea</span> }
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(linea.InstruccionesCaptura)) { <div class="small text-muted">@linea.InstruccionesCaptura</div> }
+                            </div>
+                            <div class="col-lg-4 text-lg-end"><div class="small text-muted">Método</div><div class="fw-semibold">@linea.MetodoNombre</div><div class="small text-muted">@linea.TipoMetodo</div></div>
+
+                            <div class="col-md-4"><div class="app-detail-label">Meta</div><div class="app-detail-value">@linea.MetaTexto</div></div>
+                            <div class="col-md-4"><div class="app-detail-label">Cobertura</div><div class="app-detail-value">@linea.EmpleadosConAsignacion / @linea.EmpleadosObjetivo</div><div class="small text-muted">Metas: @linea.EmpleadosConMeta / @linea.EmpleadosObjetivo</div></div>
+                            <div class="col-md-4"><div class="app-detail-label">Workflow</div><div class="app-detail-value">@linea.EvaluacionesExistentes evaluación(es)</div><div class="small text-muted">En revisión: @linea.EvaluacionesEnRevision · Aprobadas: @linea.EvaluacionesAprobadas</div></div>
+
+                            @if (linea.EstadoArea == "Diferente")
+                            {
+                                <div class="col-12"><div class="alert alert-warning py-2 mb-0">Hay resultados individuales diferentes. Al guardar una nueva captura, el valor del área reemplazará esas excepciones para este KPI.</div></div>
+                            }
+
+                            @if (!linea.PuedeEditar)
+                            {
+                                <div class="col-12"><div class="alert alert-secondary mb-0 py-2"><i class="bi bi-lock me-1"></i>@linea.MensajeBloqueo</div></div>
+                            }
+                            else if (linea.EsFormula)
+                            {
+                                <div class="col-12"><div class="row g-3">
+                                    @for (var v = 0; v < linea.Variables.Count; v++)
+                                    {
+                                        var variable = linea.Variables[v];
+                                        <input asp-for="Lineas[lineaIndex].Variables[v].FormulaVariableId" type="hidden" />
+                                        <div class="col-md-6 col-xl-4">
+                                            <label class="form-label app-form-label">@variable.Nombre <span class="text-muted">(@variable.Codigo)</span></label>
+                                            <input asp-for="Lineas[lineaIndex].Variables[v].Valor" type="number" step="any" class="form-control app-input" placeholder="0.00" />
+                                            @if (!string.IsNullOrWhiteSpace(variable.Descripcion)) { <div class="small text-muted mt-1">@variable.Descripcion</div> }
+                                        </div>
+                                    }
+                                </div></div>
+                            }
+                            else if (linea.EsEncuestaOChecklist)
+                            {
+                                <div class="col-12">
+                                    @if (linea.Preguntas.Count == 0)
+                                    {
+                                        <div class="alert alert-warning mb-0">El método no tiene preguntas configuradas.</div>
+                                    }
+                                    else
+                                    {
+                                        <div class="table-responsive"><table class="table app-table align-middle mb-0"><thead><tr><th>Pregunta / criterio</th><th style="width:280px;">Respuesta del área</th></tr></thead><tbody>
+                                        @for (var p = 0; p < linea.Preguntas.Count; p++)
+                                        {
+                                            var pregunta = linea.Preguntas[p];
+                                            <tr><td>
+                                                <input asp-for="Lineas[lineaIndex].Preguntas[p].EncuestaPreguntaId" type="hidden" />
+                                                <div>@pregunta.Pregunta</div>
+                                                @if (pregunta.PesoPct.HasValue) { <div class="small text-muted">Peso: @pregunta.PesoPct.Value.ToString("N2")%</div> }
+                                            </td><td>
+                                                <select name="@("Lineas[" + lineaIndex + "].Preguntas[" + p + "].PorcentajeSeleccionado")" id="@("Lineas_" + lineaIndex + "__Preguntas_" + p + "__PorcentajeSeleccionado")" class="form-select app-input">
+                                                    @if (!pregunta.PorcentajeSeleccionado.HasValue) { <option value="" selected="selected">Seleccionar...</option> } else { <option value="">Seleccionar...</option> }
+                                                    @foreach (var opcion in linea.EscalaOpciones)
+                                                    {
+                                                        var seleccionada = pregunta.PorcentajeSeleccionado.HasValue && Math.Abs(pregunta.PorcentajeSeleccionado.Value - opcion.PorcentajeCumplimiento) < 0.000001m;
+                                                        var valor = opcion.PorcentajeCumplimiento.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                                                        if (seleccionada) { <option value="@valor" selected="selected">@opcion.Etiqueta (@opcion.PorcentajeCumplimiento.ToString("N2")%)</option> }
+                                                        else { <option value="@valor">@opcion.Etiqueta (@opcion.PorcentajeCumplimiento.ToString("N2")%)</option> }
+                                                    }
+                                                </select>
+                                            </td></tr>
+                                        }
+                                        </tbody></table></div>
+                                    }
+                                </div>
+                            }
+                            else if (linea.EsEscala)
+                            {
+                                <div class="col-md-6">
+                                    <label class="form-label app-form-label">Resultado del área</label>
+                                    <select name="@("Lineas[" + lineaIndex + "].EscalaPorcentajeSeleccionado")" id="@("Lineas_" + lineaIndex + "__EscalaPorcentajeSeleccionado")" class="form-select app-input">
+                                        @if (!linea.EscalaPorcentajeSeleccionado.HasValue) { <option value="" selected="selected">Seleccionar...</option> } else { <option value="">Seleccionar...</option> }
+                                        @foreach (var opcion in linea.EscalaOpciones)
+                                        {
+                                            var seleccionada = linea.EscalaPorcentajeSeleccionado.HasValue && Math.Abs(linea.EscalaPorcentajeSeleccionado.Value - opcion.PorcentajeCumplimiento) < 0.000001m;
+                                            var valor = opcion.PorcentajeCumplimiento.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                                            if (seleccionada) { <option value="@valor" selected="selected">@opcion.Etiqueta (@opcion.PorcentajeCumplimiento.ToString("N2")%)</option> }
+                                            else { <option value="@valor">@opcion.Etiqueta (@opcion.PorcentajeCumplimiento.ToString("N2")%)</option> }
+                                        }
+                                    </select>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="col-md-6">
+                                    <label class="form-label app-form-label">Resultado obtenido</label>
+                                    <div class="input-group"><input asp-for="Lineas[lineaIndex].ResultadoIngresado" type="number" step="any" class="form-control app-input" placeholder="0.00" />@if (!string.IsNullOrWhiteSpace(linea.UnidadResultado)) { <span class="input-group-text">@linea.UnidadResultado</span> }</div>
+                                </div>
+                            }
+
+                            @if (linea.PuedeEditar)
+                            {
+                                <div class="col-12"><label class="form-label app-form-label">Comentario del área</label><textarea asp-for="Lineas[lineaIndex].ComentarioResponsable" rows="2" maxlength="2000" class="form-control app-input" placeholder="Comentario u observación sobre el resultado del área..."></textarea></div>
+                            }
+                            @if (linea.ResultadoAreaActual.HasValue)
+                            {
+                                <div class="col-md-6"><div class="app-detail-label">Resultado actual uniforme</div><div class="app-detail-value">@linea.ResultadoAreaActual.Value.ToString($"N{Math.Clamp(linea.Decimales, 0, 6)}") @linea.UnidadResultado</div></div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+
+    @if (!periodoCerrado && Model.Lineas.Any(x => x.PuedeEditar))
+    {
+        <div class="d-flex justify-content-end gap-2 mb-4">
+            <a asp-action="Index" asp-route-esquemaId="@Model.EsquemaEvaluacionId" class="btn app-btn-outline">Cancelar</a>
+            <button type="submit" name="operacion" value="guardar" class="btn app-btn-outline"><i class="bi bi-save me-1"></i>Guardar borrador</button>
+            <button type="submit" name="operacion" value="guardar-enviar" class="btn app-btn-primary"><i class="bi bi-send-check me-1"></i>Guardar y enviar a revisión</button>
+        </div>
+    }
+</form>
+
+<script>
+(function () {
+    const selector = document.getElementById('periodoId');
+    if (selector) selector.addEventListener('change', function () { document.getElementById('periodFilterForm').submit(); });
+})();
+</script>

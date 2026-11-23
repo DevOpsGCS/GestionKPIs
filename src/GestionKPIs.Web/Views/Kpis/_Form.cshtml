@@ -1,0 +1,216 @@
+﻿@model GestionKPIs.Web.Models.ViewModels.Kpis.KpiFormViewModel
+
+@Html.ValidationSummary(
+    false,
+    "",
+    new { @class = "text-danger mb-3" })
+
+@Html.HiddenFor(x => x.KpiId)
+@Html.HiddenFor(x => x.RowVersion)
+
+<div class="row g-4">
+
+    <div class="col-md-4">
+
+        <label asp-for="Codigo"
+               class="form-label app-form-label">
+        </label>
+
+        <input asp-for="Codigo"
+               class="form-control app-input"
+               maxlength="50" />
+
+        <span asp-validation-for="Codigo"
+              class="text-danger">
+        </span>
+
+    </div>
+
+    <div class="col-md-8">
+
+        <label asp-for="Nombre"
+               class="form-label app-form-label">
+        </label>
+
+        <input asp-for="Nombre"
+               class="form-control app-input"
+               maxlength="200" />
+
+        <span asp-validation-for="Nombre"
+              class="text-danger">
+        </span>
+
+    </div>
+
+    <div class="col-md-4">
+
+        <label asp-for="ComponenteEvaluacionId"
+               class="form-label app-form-label">
+        </label>
+
+        <select asp-for="ComponenteEvaluacionId"
+                class="form-select app-input">
+
+            <option value="">
+                Seleccione...
+            </option>
+
+            @foreach (var componente in Model.Componentes)
+            {
+                <option value="@componente.ComponenteEvaluacionId">
+                    @componente.Codigo / @componente.Nombre
+                    @(!componente.Activo ? " (Inactivo)" : "")
+                </option>
+            }
+
+        </select>
+
+        <span asp-validation-for="ComponenteEvaluacionId"
+              class="text-danger">
+        </span>
+
+    </div>
+
+    <div class="col-md-4">
+
+        <label asp-for="Periodicidad"
+               class="form-label app-form-label">
+        </label>
+
+        <select asp-for="Periodicidad"
+                class="form-select app-input">
+
+            <option value="">
+                Seleccione...
+            </option>
+
+            <option value="Mensual">
+                Mensual
+            </option>
+
+            <option value="Trimestral">
+                Trimestral
+            </option>
+
+            <option value="Semestral">
+                Semestral
+            </option>
+
+            <option value="Anual">
+                Anual
+            </option>
+
+        </select>
+
+        <span asp-validation-for="Periodicidad"
+              class="text-danger">
+        </span>
+
+    </div>
+
+
+    <div class="col-md-6">
+        <label asp-for="ObjetivoEstrategicoId" class="form-label app-form-label"></label>
+        <select asp-for="ObjetivoEstrategicoId" id="objetivoEstrategicoId" class="form-select app-input">
+            <option value="">Seleccione un objetivo estratégico...</option>
+            @foreach (var objetivo in Model.ObjetivosEstrategicos)
+            {
+                <option value="@objetivo.ObjetivoEstrategicoId"
+                        data-perspectiva="@($"{objetivo.PerspectivaCodigo} / {objetivo.PerspectivaNombre}")">
+                    @objetivo.Codigo / @objetivo.Nombre
+                </option>
+            }
+        </select>
+        <span asp-validation-for="ObjetivoEstrategicoId" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label class="form-label app-form-label">Perspectiva BSC</label>
+        <input id="perspectivaBscDisplay" class="form-control app-input" readonly placeholder="Se completa automáticamente según el objetivo estratégico" />
+        <div class="form-text">La perspectiva se deriva del objetivo estratégico seleccionado y no se almacena duplicada en el KPI.</div>
+    </div>
+
+    <div class="col-12">
+
+        <label asp-for="Descripcion"
+               class="form-label app-form-label">
+        </label>
+
+        <textarea asp-for="Descripcion"
+                  class="form-control app-input"
+                  rows="3"
+                  maxlength="1000"></textarea>
+
+        <span asp-validation-for="Descripcion"
+              class="text-danger">
+        </span>
+
+    </div>
+
+    <div class="col-12">
+
+        <label asp-for="InstruccionesCaptura"
+               class="form-label app-form-label">
+        </label>
+
+        <textarea asp-for="InstruccionesCaptura"
+                  class="form-control app-input"
+                  rows="4"
+                  maxlength="2000"></textarea>
+
+        <span asp-validation-for="InstruccionesCaptura"
+              class="text-danger">
+        </span>
+
+    </div>
+
+</div>
+
+<div class="alert alert-light border mt-4 mb-0">
+
+    <div class="d-flex gap-2">
+
+        <i class="bi bi-info-circle mt-1"></i>
+
+        <div class="small">
+            El KPI queda asociado a un componente de evaluación y clasificado estratégicamente por Objetivo Estratégico y Perspectiva BSC.<br />
+            <strong>La evidencia ya no se configura por KPI:</strong> se administra por Área o Empleado durante la captura de resultados.
+        </div>
+
+    </div>
+
+</div>
+
+<div class="d-flex justify-content-end gap-2 mt-4">
+
+    <button type="submit"
+            class="btn app-btn-primary">
+        Guardar
+    </button>
+
+    <a asp-action="Index"
+       class="btn app-btn-outline">
+        Cancelar
+    </a>
+
+</div>
+
+<script>
+    document.addEventListener(
+        "DOMContentLoaded",
+        function () {
+
+            const objetivoSelect = document.getElementById("objetivoEstrategicoId");
+            const perspectivaDisplay = document.getElementById("perspectivaBscDisplay");
+
+            function actualizarPerspectivaBsc() {
+                const option = objetivoSelect?.options[objetivoSelect.selectedIndex];
+                perspectivaDisplay.value = option?.dataset?.perspectiva || "";
+            }
+
+            objetivoSelect?.addEventListener("change", actualizarPerspectivaBsc);
+            actualizarPerspectivaBsc();
+
+        }
+    );
+</script>

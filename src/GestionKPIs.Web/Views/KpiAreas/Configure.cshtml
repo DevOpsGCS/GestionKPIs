@@ -1,0 +1,345 @@
+﻿@model GestionKPIs.Web.Models.ViewModels.KpiAreas.KpiAreaConfigViewModel
+
+@{
+    ViewData["Title"] = "KPI por área";
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Evaluación</span>
+        <h1 class="app-page-title">Configurar KPI por área</h1>
+        <p class="app-page-subtitle mb-0">
+            Selecciona una sola vez los KPI del área y define su distribución interna por perfil.
+        </p>
+    </div>
+
+    <div>
+        <a asp-action="Index"
+           asp-route-esquemaId="@Model.EsquemaEvaluacionId"
+           class="btn app-btn-outline">
+            <i class="bi bi-arrow-left me-1"></i>
+            Volver a áreas
+        </a>
+    </div>
+</div>
+
+<div class="app-card app-card-elevated mb-4">
+    <div class="row g-3">
+        <div class="col-md-3">
+            <div class="app-detail-label">Área</div>
+            <div class="app-detail-value">@Model.AreaCodigo - @Model.AreaNombre</div>
+        </div>
+        <div class="col-md-3">
+            <div class="app-detail-label">Dirección</div>
+            <div class="app-detail-value">@Model.DireccionNombre</div>
+        </div>
+        <div class="col-md-3">
+            <div class="app-detail-label">Esquema</div>
+            <div class="app-detail-value">@Model.EsquemaCodigo - @Model.EsquemaNombre</div>
+        </div>
+        <div class="col-md-3">
+            <div class="app-detail-label">Empleados incluidos</div>
+            <div class="app-detail-value">
+                @Model.EmpleadosIncluidos
+                @if (Model.EmpleadosExcluidos > 0)
+                {
+                    <span class="text-warning ms-1">(@Model.EmpleadosExcluidos excluido(s))</span>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="app-card app-card-elevated mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <div>
+            <h3 class="app-section-title mb-1">Perfiles detectados en el área</h3>
+            <div class="small text-muted">
+                Los mismos KPI se aplicarán a todos; los pesos se mantienen separados por perfil.
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        @foreach (var perfil in Model.Perfiles)
+        {
+            <div class="col-lg-4 col-md-6">
+                <div class="border rounded-3 p-3 h-100 bg-light">
+                    <div class="fw-semibold">@perfil.Codigo - @perfil.Nombre</div>
+                    <div class="small text-muted">@perfil.NivelNombre</div>
+                    <div class="small mt-2">
+                        <strong>@perfil.TotalEmpleados</strong> empleado(s)
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@if (Model.EmpleadosExcluidos > 0)
+{
+    <div class="alert alert-warning border mb-4">
+        <i class="bi bi-exclamation-triangle me-1"></i>
+        Hay <strong>@Model.EmpleadosExcluidos empleado(s)</strong> que no se incluirán porque no tienen un nivel vigente o no existe un único perfil activo para su nivel dentro del esquema.
+    </div>
+}
+
+<div class="alert alert-info border mb-4">
+    <i class="bi bi-info-circle me-1"></i>
+    Guardar esta pantalla <strong>normaliza la configuración de todos los empleados incluidos del área</strong> para los componentes habilitados. Después podrás hacer excepciones desde la configuración individual. Si posteriormente vuelves a aplicar la configuración por área, esas excepciones individuales serán reemplazadas por la nueva configuración del área.
+</div>
+
+<form asp-action="Configure" method="post" id="kpiAreaForm">
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(x => x.EsquemaEvaluacionId)
+    @Html.HiddenFor(x => x.AreaId)
+    @Html.HiddenFor(x => x.EsquemaCodigo)
+    @Html.HiddenFor(x => x.EsquemaNombre)
+    @Html.HiddenFor(x => x.AreaCodigo)
+    @Html.HiddenFor(x => x.AreaNombre)
+    @Html.HiddenFor(x => x.DireccionNombre)
+    @Html.HiddenFor(x => x.EmpleadosIncluidos)
+    @Html.HiddenFor(x => x.EmpleadosExcluidos)
+
+    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+    <div class="app-card app-card-elevated mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label asp-for="VigenciaDesde" class="form-label app-form-label"></label>
+                <input asp-for="VigenciaDesde" type="date" class="form-control app-input" />
+                <span asp-validation-for="VigenciaDesde" class="text-danger"></span>
+            </div>
+            <div class="col-md-8">
+                <div class="small text-muted pb-2">
+                    Si un empleado ya posee una configuración activa, una vigencia posterior cerrará la versión anterior. Si la misma fecha ya está siendo utilizada por evaluaciones, deberás elegir una fecha posterior.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @for (var i = 0; i < Model.Componentes.Count; i++)
+    {
+        var componente = Model.Componentes[i];
+
+        <div class="app-card app-card-elevated mb-4 js-area-component">
+            <input asp-for="Componentes[i].ComponenteEvaluacionId" type="hidden" />
+            <input asp-for="Componentes[i].Codigo" type="hidden" />
+            <input asp-for="Componentes[i].Nombre" type="hidden" />
+            <input asp-for="Componentes[i].Orden" type="hidden" />
+            <input asp-for="Componentes[i].Bloqueado" type="hidden" />
+            <input asp-for="Componentes[i].MotivoBloqueo" type="hidden" />
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <div>
+                    <div class="small text-muted">Componente @componente.Orden</div>
+                    <h3 class="app-section-title mb-1">@componente.Nombre</h3>
+                </div>
+
+                @if (!componente.Bloqueado)
+                {
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var perfil in Model.Perfiles)
+                        {
+                            <div class="subject-total-box">
+                                <span>@perfil.Codigo</span>
+                                <strong class="js-profile-total" data-profile-id="@perfil.PerfilEvaluacionId">0.00%</strong>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            @if (componente.Bloqueado)
+            {
+                <div class="alert alert-light border mb-0">
+                    <i class="bi bi-lock me-1"></i>
+                    <strong>No disponible para asignación por área.</strong>
+                    @componente.MotivoBloqueo
+                </div>
+            }
+            else
+            {
+                <div class="row g-3 mb-3">
+                    <div class="col-lg-6">
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="text"
+                                   class="form-control app-input js-kpi-search"
+                                   placeholder="Buscar KPI dentro del componente..." />
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="alert alert-light border mb-0 py-2 px-3 small">
+                            Para cada perfil, los pesos de los KPI seleccionados deben sumar <strong>100%</strong>.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive kpi-area-scroll">
+                    <table class="table app-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width:70px;">Usar</th>
+                                <th>KPI</th>
+                                <th style="width:130px;">Periodicidad</th>
+                                @foreach (var perfil in Model.Perfiles)
+                                {
+                                    <th style="min-width:155px;" class="text-center">
+                                        Peso @perfil.Codigo
+                                        <div class="small fw-normal text-muted">@perfil.TotalEmpleados emp.</div>
+                                    </th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (var j = 0; j < componente.Kpis.Count; j++)
+                            {
+                                var kpi = componente.Kpis[j];
+                                var textoBusqueda = $"{kpi.Codigo} {kpi.Nombre} {kpi.Periodicidad}".ToLowerInvariant();
+
+                                <tr class="js-kpi-row" data-search="@textoBusqueda">
+                                    <td>
+                                        <input asp-for="Componentes[i].Kpis[j].Seleccionado"
+                                               class="form-check-input js-kpi-check" />
+                                    </td>
+                                    <td>
+                                        <input asp-for="Componentes[i].Kpis[j].KpiId" type="hidden" />
+                                        <input asp-for="Componentes[i].Kpis[j].Codigo" type="hidden" />
+                                        <input asp-for="Componentes[i].Kpis[j].Nombre" type="hidden" />
+                                        <input asp-for="Componentes[i].Kpis[j].Periodicidad" type="hidden" />
+                                        <input asp-for="Componentes[i].Kpis[j].ConfiguracionMixta" type="hidden" />
+
+                                        <div class="fw-semibold">@kpi.Codigo</div>
+                                        <div>@kpi.Nombre</div>
+
+                                        @if (kpi.ConfiguracionMixta)
+                                        {
+                                            <div class="small text-warning mt-1">
+                                                <i class="bi bi-exclamation-circle me-1"></i>
+                                                La configuración actual no es uniforme entre todos los empleados del área.
+                                            </div>
+                                        }
+                                    </td>
+                                    <td>@kpi.Periodicidad</td>
+
+                                    @for (var p = 0; p < kpi.Pesos.Count; p++)
+                                    {
+                                        var peso = kpi.Pesos[p];
+                                        <td>
+                                            <input asp-for="Componentes[i].Kpis[j].Pesos[p].PerfilEvaluacionId" type="hidden" />
+                                            <input asp-for="Componentes[i].Kpis[j].Pesos[p].PerfilComponenteId" type="hidden" />
+                                            <input asp-for="Componentes[i].Kpis[j].Pesos[p].PerfilCodigo" type="hidden" />
+                                            <input asp-for="Componentes[i].Kpis[j].Pesos[p].PerfilNombre" type="hidden" />
+                                            <input asp-for="Componentes[i].Kpis[j].Pesos[p].TotalEmpleados" type="hidden" />
+                                            <input asp-for="Componentes[i].Kpis[j].Pesos[p].ConfiguracionMixta" type="hidden" />
+
+                                            <div class="input-group input-group-sm">
+                                                <input asp-for="Componentes[i].Kpis[j].Pesos[p].PesoPct"
+                                                       asp-format="{0:0.00}"
+                                                       type="number"
+                                                       min="0"
+                                                       max="100"
+                                                       step="any"
+                                                       inputmode="decimal"
+                                                       class="form-control js-profile-weight"
+                                                       data-profile-id="@peso.PerfilEvaluacionId" />
+                                                <span class="input-group-text">%</span>
+                                            </div>
+
+                                            @if (peso.ConfiguracionMixta)
+                                            {
+                                                <div class="small text-warning mt-1">Mixto</div>
+                                            }
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="d-flex justify-content-end gap-2 mb-4">
+        <a asp-action="Index"
+           asp-route-esquemaId="@Model.EsquemaEvaluacionId"
+           class="btn app-btn-outline">
+            Cancelar
+        </a>
+
+        <button type="submit" class="btn app-btn-primary">
+            <i class="bi bi-check2-circle me-1"></i>
+            Aplicar KPI al área
+        </button>
+    </div>
+</form>
+
+
+<style>
+    .kpi-area-scroll {
+        max-height: 390px;
+        overflow-y: auto;
+        border: 1px solid #e3e8ef;
+        border-radius: 8px;
+    }
+
+    .kpi-area-scroll thead th {
+        position: sticky;
+        top: 0;
+        background: #fff;
+        z-index: 2;
+    }
+</style>
+
+<script>
+(function () {
+    function parseNumber(value) {
+        if (!value) return 0;
+        var normalized = String(value).replace(',', '.');
+        var number = Number(normalized);
+        return Number.isFinite(number) ? number : 0;
+    }
+
+    function refreshComponent(card) {
+        var checks = card.querySelectorAll('.js-kpi-check');
+        var totals = card.querySelectorAll('.js-profile-total');
+
+        totals.forEach(function (totalElement) {
+            var profileId = totalElement.dataset.profileId;
+            var total = 0;
+
+            checks.forEach(function (check) {
+                if (!check.checked) return;
+                var row = check.closest('.js-kpi-row');
+                var input = row.querySelector('.js-profile-weight[data-profile-id="' + profileId + '"]');
+                if (input) total += parseNumber(input.value);
+            });
+
+            totalElement.textContent = total.toFixed(2) + '%';
+            totalElement.classList.toggle('text-danger', Math.abs(total - 100) > 0.0001);
+            totalElement.classList.toggle('text-success', Math.abs(total - 100) <= 0.0001);
+        });
+    }
+
+    document.querySelectorAll('.js-area-component').forEach(function (card) {
+        card.querySelectorAll('.js-kpi-check, .js-profile-weight').forEach(function (element) {
+            element.addEventListener('change', function () { refreshComponent(card); });
+            element.addEventListener('input', function () { refreshComponent(card); });
+        });
+
+        var search = card.querySelector('.js-kpi-search');
+        if (search) {
+            search.addEventListener('input', function () {
+                var value = search.value.trim().toLowerCase();
+                card.querySelectorAll('.js-kpi-row').forEach(function (row) {
+                    row.style.display = !value || row.dataset.search.includes(value) ? '' : 'none';
+                });
+            });
+        }
+
+        refreshComponent(card);
+    });
+})();
+</script>

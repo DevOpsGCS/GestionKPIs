@@ -1,0 +1,223 @@
+@model GestionKPIs.Web.Models.ViewModels.RevisionResultados.RevisionAreasIndexViewModel
+
+@{
+    ViewData["Title"] = "Revisión por área";
+    var paginaInicial = Math.Max(1, Model.PaginaActual - 2);
+    var paginaFinal = Math.Min(Model.TotalPaginas, Model.PaginaActual + 2);
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Evaluación</span>
+        <h1 class="app-page-title">Revisión por área</h1>
+        <p class="app-page-subtitle mb-0">
+            Revisa el avance de todos los empleados del área y aprueba masivamente los KPI que estén en revisión o reenviados.
+        </p>
+    </div>
+
+    <div>
+        <a asp-action="Index" class="btn app-btn-outline">
+            <i class="bi bi-person me-1"></i>
+            Revisión por empleado
+        </a>
+    </div>
+</div>
+
+<partial name="_UiMessageModal" />
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Áreas pendientes</div>
+            <div class="app-detail-value fs-5">@Model.TotalAreasPendientes</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">Empleados evaluados</div>
+            <div class="app-detail-value fs-5">@Model.TotalEmpleados</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">KPI pendientes</div>
+            <div class="app-detail-value fs-5">@Model.TotalKpisPendientes</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="app-card app-card-elevated h-100">
+            <div class="app-detail-label">KPI devueltos</div>
+            <div class="app-detail-value fs-5">@Model.TotalKpisDevueltos</div>
+        </div>
+    </div>
+</div>
+
+<div class="app-card app-card-elevated">
+    <form id="filterForm" method="get" asp-action="Areas">
+        <input id="page" type="hidden" name="page" value="@Model.PaginaActual" />
+
+        <div class="row g-3 align-items-end mb-4">
+            <div class="col-lg-6">
+                <label for="q" class="form-label app-form-label">Buscar</label>
+                <input id="q"
+                       name="q"
+                       value="@Model.Busqueda"
+                       class="form-control app-input"
+                       autocomplete="off"
+                       placeholder="Buscar por área o período..." />
+            </div>
+
+            <div class="col-lg-3">
+                <label for="estado" class="form-label app-form-label">Estado</label>
+                <select id="estado" name="estado" class="form-select app-input">
+                    <option value="Pendientes" selected="@(Model.EstadoFiltro.Equals("Pendientes", StringComparison.OrdinalIgnoreCase))">Pendientes de revisión</option>
+                    <option value="Devueltos" selected="@(Model.EstadoFiltro.Equals("Devueltos", StringComparison.OrdinalIgnoreCase))">Con correcciones pendientes</option>
+                    <option value="Aprobados" selected="@(Model.EstadoFiltro.Equals("Aprobados", StringComparison.OrdinalIgnoreCase))">Completamente aprobadas</option>
+                    <option value="Todos" selected="@(Model.EstadoFiltro.Equals("Todos", StringComparison.OrdinalIgnoreCase))">Todas</option>
+                </select>
+            </div>
+
+            <div class="col-lg-2">
+                <a asp-action="Areas" class="btn app-btn-outline w-100">Limpiar</a>
+            </div>
+
+            <div class="col-lg-1 text-lg-end">
+                <div class="app-counter-text text-nowrap" title="Áreas encontradas">@Model.TotalRegistros</div>
+            </div>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table app-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Área</th>
+                    <th>Período</th>
+                    <th class="text-center">Empleados</th>
+                    <th class="text-center">KPI</th>
+                    <th class="text-center">Pendientes</th>
+                    <th class="text-center">Aprobados</th>
+                    <th class="text-center">Devueltos</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            No se encontraron áreas con los filtros seleccionados.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@item.AreaCodigo</div>
+                                <div class="small text-muted">@item.AreaNombre</div>
+                            </td>
+                            <td>@item.PeriodoNombre</td>
+                            <td class="text-center">@item.TotalEmpleados</td>
+                            <td class="text-center">@item.TotalKpis</td>
+                            <td class="text-center">
+                                <span class="badge rounded-pill text-bg-warning">@item.KpisPendientes</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="app-badge app-badge-success">@item.KpisAprobados</span>
+                            </td>
+                            <td class="text-center">
+                                @if (item.KpisDevueltos > 0)
+                                {
+                                    <span class="badge rounded-pill text-bg-danger">@item.KpisDevueltos</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">0</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="AreaDetails"
+                                   asp-route-areaId="@item.AreaId"
+                                   asp-route-periodoId="@item.PeriodoId"
+                                   class="btn app-action-btn app-action-view"
+                                   title="Revisar área"
+                                   aria-label="Revisar área">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalRegistros > 0)
+    {
+        <div class="app-pagination-bar">
+            <div class="app-pagination-info">
+                Mostrando @Model.RegistroInicial–@Model.RegistroFinal de @Model.TotalRegistros áreas/períodos
+            </div>
+
+            @if (Model.TotalPaginas > 1)
+            {
+                <nav aria-label="Paginación">
+                    <ul class="pagination pagination-sm app-pagination mb-0">
+                        <li class="page-item @(Model.PaginaActual <= 1 ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-action="Areas"
+                               asp-route-q="@Model.Busqueda"
+                               asp-route-estado="@Model.EstadoFiltro"
+                               asp-route-page="@(Model.PaginaActual - 1)">‹</a>
+                        </li>
+
+                        @for (var i = paginaInicial; i <= paginaFinal; i++)
+                        {
+                            <li class="page-item @(i == Model.PaginaActual ? "active" : "")">
+                                <a class="page-link"
+                                   asp-action="Areas"
+                                   asp-route-q="@Model.Busqueda"
+                                   asp-route-estado="@Model.EstadoFiltro"
+                                   asp-route-page="@i">@i</a>
+                            </li>
+                        }
+
+                        <li class="page-item @(Model.PaginaActual >= Model.TotalPaginas ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-action="Areas"
+                               asp-route-q="@Model.Busqueda"
+                               asp-route-estado="@Model.EstadoFiltro"
+                               asp-route-page="@(Model.PaginaActual + 1)">›</a>
+                        </li>
+                    </ul>
+                </nav>
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const form = document.getElementById("filterForm");
+            const q = document.getElementById("q");
+            const estado = document.getElementById("estado");
+            const page = document.getElementById("page");
+            let timer;
+
+            function submitNow() {
+                page.value = "1";
+                form.submit();
+            }
+
+            estado.addEventListener("change", submitNow);
+            q.addEventListener("input", () => {
+                clearTimeout(timer);
+                timer = setTimeout(submitNow, 450);
+            });
+        })();
+    </script>
+}

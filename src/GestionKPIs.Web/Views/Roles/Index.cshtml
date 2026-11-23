@@ -1,0 +1,28 @@
+﻿@model GestionKPIs.Web.Models.ViewModels.Seguridad.RolIndexViewModel
+@using GestionKPIs.Web.Security
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Roles";
+    var puedeCrear = await PermissionService.HasPermissionAsync(PermissionCodes.Rol.Crear);
+    var puedeEditar = await PermissionService.HasPermissionAsync(PermissionCodes.Rol.Editar);
+    var puedeCambiarEstado = await PermissionService.HasPermissionAsync(PermissionCodes.Rol.InactivarRestaurar);
+}
+<div class="app-page-header mb-4">
+    <div><span class="app-page-kicker">Seguridad</span><h1 class="app-page-title">Roles y permisos</h1><p class="app-page-subtitle mb-0">Administra los roles del sistema y configura sus permisos mediante una matriz.</p></div>
+    @if (puedeCrear) { <div><a asp-action="Create" class="btn app-btn-primary"><i class="bi bi-plus-lg me-1"></i>Nuevo rol</a></div> }
+</div>
+<partial name="_UiMessageModal" /><partial name="_UiConfirmModal" />
+<div class="app-card app-card-elevated">
+<form id="rolesFilterForm" method="get" asp-action="Index"><div class="row g-3 align-items-end mb-4">
+<div class="col-lg-7"><label class="form-label app-form-label" for="q">Búsqueda</label><input id="q" name="q" value="@Model.Busqueda" class="form-control app-input" placeholder="Buscar por código, nombre o descripción..." /></div>
+<div class="col-lg-3"><label class="form-label app-form-label" for="estado">Estado</label><select id="estado" name="estado" class="form-select app-input"><option value="activos" selected="@(Model.Estado=="activos")">Activos</option><option value="inactivos" selected="@(Model.Estado=="inactivos")">Inactivos</option><option value="todos" selected="@(Model.Estado=="todos")">Todos</option></select></div>
+<div class="col-lg-2"><a asp-action="Index" asp-route-estado="todos" class="btn app-btn-outline w-100"><i class="bi bi-x-circle me-1"></i>Limpiar</a></div>
+</div></form>
+<div class="table-responsive"><table class="table app-table align-middle mb-0"><thead><tr><th>Código</th><th>Rol</th><th>Descripción</th><th>Permisos</th><th>Usuarios</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead><tbody>
+@if (Model.Items.Count==0) { <tr><td colspan="7" class="text-center py-5 text-muted"><i class="bi bi-shield-x fs-3 d-block mb-2"></i>No se encontraron roles.</td></tr> } else { foreach (var item in Model.Items) {
+<tr><td class="fw-semibold">@item.Codigo</td><td>@item.Nombre @if(item.EsSistema){<span class="app-badge app-badge-secondary ms-1">Sistema</span>}</td><td>@(item.Descripcion ?? "-")</td><td>@item.TotalPermisos</td><td>@item.TotalUsuarios</td><td><span class="app-badge @(item.Activo?"app-badge-success":"app-badge-secondary")">@(item.Activo?"Activo":"Inactivo")</span></td><td class="text-end"><div class="app-actions">
+@if(puedeEditar){<a asp-action="Permisos" asp-route-id="@item.RolId" class="btn app-action-btn app-action-view" title="Configurar permisos"><i class="bi bi-grid-3x3-gap-fill"></i></a><a asp-action="Edit" asp-route-id="@item.RolId" class="btn app-action-btn app-action-edit" title="Editar rol"><i class="bi bi-pencil-square"></i></a>}
+@if(puedeCambiarEstado && !(item.EsSistema && item.Activo)){<form id="toggle-role-@item.RolId" asp-action="ToggleEstado" asp-route-id="@item.RolId" method="post" class="d-none">@Html.AntiForgeryToken()<input type="hidden" name="rowVersion" value="@item.RowVersion"/><input type="hidden" name="returnQ" value="@Model.Busqueda"/><input type="hidden" name="returnEstado" value="@Model.Estado"/></form><button type="button" class="btn app-action-btn @(item.Activo?"app-action-delete":"app-action-restore") js-open-confirm" data-form-id="toggle-role-@item.RolId" data-title="@(item.Activo?"Inactivar rol":"Restaurar rol")" data-message="¿Seguro que desea @(item.Activo?"inactivar":"restaurar") el rol '@item.Nombre'?" data-confirm-text="Confirmar"><i class="bi @(item.Activo?"bi-trash-fill":"bi-arrow-clockwise")"></i></button>}
+</div></td></tr> } }
+</tbody></table></div></div>
+@section Scripts { <script>document.addEventListener('DOMContentLoaded',()=>{const f=document.getElementById('rolesFilterForm'),q=document.getElementById('q'),e=document.getElementById('estado');let t;e.addEventListener('change',()=>f.submit());q.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>f.submit(),450);});});</script> }

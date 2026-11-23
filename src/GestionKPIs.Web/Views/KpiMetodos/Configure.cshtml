@@ -1,0 +1,1583 @@
+@model GestionKPIs.Web.Models.ViewModels.KpiMetodos.KpiMetodoConfigViewModel
+
+@{
+    ViewData["Title"] = "Configurar método de medición";
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Indicadores</span>
+
+        <h1 class="app-page-title">
+            Configurar método de medición
+        </h1>
+
+        <p class="app-page-subtitle mb-0">
+            Define cómo el KPI se convierte a una escala porcentual donde 100.00% representa cumplimiento de la meta.
+        </p>
+    </div>
+
+    <div>
+        <a asp-action="Index"
+           class="btn app-btn-outline">
+            <i class="bi bi-arrow-left me-1"></i>
+            Volver a métodos
+        </a>
+    </div>
+</div>
+
+<div class="app-card app-card-elevated mb-4">
+    <div class="row g-3">
+
+        <div class="col-md-3">
+            <div class="app-detail-label">Código</div>
+            <div class="app-detail-value">@Model.KpiCodigo</div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="app-detail-label">KPI</div>
+            <div class="app-detail-value">@Model.KpiNombre</div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="app-detail-label">Componente</div>
+            <div class="app-detail-value">@Model.Componente</div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="app-detail-label">Periodicidad</div>
+            <div class="app-detail-value">@Model.Periodicidad</div>
+        </div>
+
+    </div>
+</div>
+
+<div class="alert alert-info border mb-4">
+    <i class="bi bi-info-circle me-1"></i>
+    Todos los métodos terminan en una nota porcentual.
+    <strong>100.00%</strong> equivale a cumplimiento exacto de la meta.
+    Se permite sobrecumplimiento, por ejemplo <strong>120.00%</strong>.
+</div>
+
+<div asp-validation-summary="All"
+     class="text-danger mb-3"></div>
+
+<form asp-action="Configure"
+      method="post"
+      id="metodoForm">
+
+    @Html.HiddenFor(x => x.KpiId)
+    @Html.HiddenFor(x => x.KpiMetodoId)
+
+    <div class="app-card app-card-elevated mb-4">
+
+        <div class="row g-4">
+
+            <div class="col-md-4">
+                <label asp-for="TipoMetodo"
+                       class="form-label app-form-label"></label>
+
+                <select asp-for="TipoMetodo"
+                        id="tipoMetodo"
+                        class="form-select app-input">
+                    <option value="Manual">Manual</option>
+                    <option value="Formula">Fórmula</option>
+                    <option value="Encuesta">Encuesta</option>
+                    <option value="Checklist">Checklist</option>
+                </select>
+
+                <span asp-validation-for="TipoMetodo"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="col-md-5">
+                <label asp-for="Nombre"
+                       class="form-label app-form-label"></label>
+
+                <input asp-for="Nombre"
+                       class="form-control app-input"
+                       maxlength="200" />
+
+                <span asp-validation-for="Nombre"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="col-md-3">
+                <label asp-for="VigenciaDesde"
+                       class="form-label app-form-label"></label>
+
+                <input asp-for="VigenciaDesde"
+                       type="date"
+                       class="form-control app-input" />
+
+                <span asp-validation-for="VigenciaDesde"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="col-12">
+                <label asp-for="Descripcion"
+                       class="form-label app-form-label"></label>
+
+                <textarea asp-for="Descripcion"
+                          class="form-control app-input"
+                          rows="3"
+                          maxlength="1000"></textarea>
+
+                <span asp-validation-for="Descripcion"
+                      class="text-danger"></span>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div id="manualSection"
+         class="app-card app-card-elevated mb-4">
+
+        <h3 class="app-section-title mb-2">
+            Captura manual
+        </h3>
+
+        <p class="text-muted mb-0">
+            El evaluador registrará directamente el porcentaje de cumplimiento del KPI.
+            Ejemplo: 95.00%, 100.00% o 115.00%.
+        </p>
+
+    </div>
+
+    <div id="formulaSection"
+         class="app-card app-card-elevated mb-4">
+
+        <h3 class="app-section-title mb-1">
+            Fórmula
+        </h3>
+
+        <p class="text-muted mb-3">
+            Primero registra todas las variables y luego construye la fórmula seleccionando cada elemento.
+            No es necesario escribir la expresión manualmente.
+        </p>
+
+        <div class="alert alert-light border small">
+            El resultado final de la fórmula se interpreta como porcentaje de cumplimiento.
+            <strong>100.00%</strong> representa cumplimiento exacto y se permite sobrecumplimiento.
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>
+                <h4 class="h6 mb-1">1. Variables numéricas</h4>
+                <div class="small text-muted">
+                    El código será el identificador disponible dentro del constructor.
+                </div>
+            </div>
+
+            <button type="button"
+                    id="addVariable"
+                    class="btn app-btn-outline btn-sm">
+                <i class="bi bi-plus-lg me-1"></i>
+                Agregar variable
+            </button>
+        </div>
+
+        <div class="table-responsive mb-4">
+            <table class="table app-table align-middle"
+                   id="variablesTable">
+
+                <thead>
+                    <tr>
+                        <th style="width:170px;">Código</th>
+                        <th>Nombre</th>
+                        <th style="width:160px;">Tipo de dato</th>
+                        <th>Descripción</th>
+                        <th style="width:70px;"></th>
+                    </tr>
+                </thead>
+
+                <tbody id="variablesBody">
+                    @for (var i = 0; i < Model.Variables.Count; i++)
+                    {
+                        <tr>
+                            <td>
+                                <input name="Variables[@i].Codigo"
+                                       value="@Model.Variables[i].Codigo"
+                                       class="form-control app-input js-variable-code"
+                                       maxlength="50"
+                                       placeholder="Ej. REAL_SINII" />
+                            </td>
+
+                            <td>
+                                <input name="Variables[@i].Nombre"
+                                       value="@Model.Variables[i].Nombre"
+                                       class="form-control app-input js-variable-name"
+                                       maxlength="200"
+                                       placeholder="Ej. Recaudación real SINI" />
+                            </td>
+
+                            <td>
+                                <select name="Variables[@i].TipoDato"
+                                        class="form-select app-input">
+                                    @if (Model.Variables[i].TipoDato == "Entero")
+                                    {
+                                        <option value="Entero" selected>Entero</option>
+                                        <option value="Decimal">Decimal</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="Entero">Entero</option>
+                                        <option value="Decimal" selected>Decimal</option>
+                                    }
+                                </select>
+                            </td>
+
+                            <td>
+                                <input name="Variables[@i].Descripcion"
+                                       value="@Model.Variables[i].Descripcion"
+                                       class="form-control app-input"
+                                       maxlength="500" />
+                            </td>
+
+                            <td class="text-end">
+                                <button type="button"
+                                        class="btn app-action-btn app-action-delete js-remove-variable"
+                                        title="Eliminar variable">
+                                    <i class="bi bi-trash-fill"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+
+        <hr class="my-4" />
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div>
+                <h4 class="h6 mb-1">2. Constructor de fórmula</h4>
+                <div class="small text-muted">
+                    Agrega variables, operadores o constantes en el orden en que se deben calcular.
+                </div>
+            </div>
+
+            <button type="button"
+                    id="addFormulaToken"
+                    class="btn app-btn-outline btn-sm">
+                <i class="bi bi-plus-lg me-1"></i>
+                Agregar elemento
+            </button>
+        </div>
+
+        <div id="formulaBuilderEmpty"
+             class="alert alert-warning border small mb-3">
+            Registra al menos una variable con código antes de construir la fórmula.
+        </div>
+
+        <div class="table-responsive">
+            <table class="table app-table align-middle mb-3"
+                   id="formulaTokensTable">
+
+                <thead>
+                    <tr>
+                        <th style="width:70px;">Orden</th>
+                        <th style="width:190px;">Tipo</th>
+                        <th>Valor</th>
+                        <th style="width:145px;">Acciones</th>
+                    </tr>
+                </thead>
+
+                <tbody id="formulaTokensBody">
+                    @for (var i = 0; i < Model.FormulaTokens.Count; i++)
+                    {
+                        <tr class="js-token-row">
+                            <td class="fw-semibold js-token-order">
+                                @(i + 1)
+                            </td>
+
+                            <td>
+                                <select name="FormulaTokens[@i].TipoToken"
+                                        class="form-select app-input js-token-type">
+                                    @foreach (var tipo in new[] { "Variable", "Operador", "Constante" })
+                                    {
+                                        if (Model.FormulaTokens[i].TipoToken == tipo)
+                                        {
+                                            <option value="@tipo" selected>@tipo</option>
+                                        }
+                                        else
+                                        {
+                                            <option value="@tipo">@tipo</option>
+                                        }
+                                    }
+                                </select>
+                            </td>
+
+                            <td>
+                                <div class="js-variable-token">
+                                    <select name="FormulaTokens[@i].VariableCodigo"
+                                            class="form-select app-input js-token-variable">
+                                        <option value="">Seleccione una variable...</option>
+
+                                        @foreach (var variable in Model.Variables)
+                                        {
+                                            if (Model.FormulaTokens[i].VariableCodigo == variable.Codigo)
+                                            {
+                                                <option value="@variable.Codigo" selected>
+                                                    @variable.Codigo - @variable.Nombre
+                                                </option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@variable.Codigo">
+                                                    @variable.Codigo - @variable.Nombre
+                                                </option>
+                                            }
+                                        }
+                                    </select>
+                                </div>
+
+                                <div class="js-operator-token d-none">
+                                    <select name="FormulaTokens[@i].Operador"
+                                            class="form-select app-input js-token-operator">
+                                        <option value="">Seleccione un operador...</option>
+
+                                        @foreach (var operador in new[] { "+", "-", "*", "/", "(", ")" })
+                                        {
+                                            if (Model.FormulaTokens[i].Operador == operador)
+                                            {
+                                                <option value="@operador" selected>@operador</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@operador">@operador</option>
+                                            }
+                                        }
+                                    </select>
+                                </div>
+
+                                <div class="js-constant-token d-none">
+                                    <div class="row g-2">
+                                        <div class="col-md-7">
+                                            <input name="FormulaTokens[@i].ValorConstante"
+                                                   value="@(Model.FormulaTokens[i].ValorConstante?.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture))"
+                                                   type="number"
+                                                   step="any"
+                                                   min="0"
+                                                   class="form-control app-input js-token-constant"
+                                                   placeholder="Valor" />
+                                        </div>
+
+                                        <div class="col-md-5">
+                                            <select name="FormulaTokens[@i].TipoConstante"
+                                                    class="form-select app-input js-token-constant-type">
+                                                @if (Model.FormulaTokens[i].TipoConstante == "Porcentaje")
+                                                {
+                                                    <option value="Numero">Número</option>
+                                                    <option value="Porcentaje" selected>Porcentaje</option>
+                                                }
+                                                else
+                                                {
+                                                    <option value="Numero" selected>Número</option>
+                                                    <option value="Porcentaje">Porcentaje</option>
+                                                }
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    <button type="button"
+                                            class="btn app-action-btn app-action-view js-token-up"
+                                            title="Subir">
+                                        <i class="bi bi-arrow-up"></i>
+                                    </button>
+
+                                    <button type="button"
+                                            class="btn app-action-btn app-action-view js-token-down"
+                                            title="Bajar">
+                                        <i class="bi bi-arrow-down"></i>
+                                    </button>
+
+                                    <button type="button"
+                                            class="btn app-action-btn app-action-delete js-remove-token"
+                                            title="Eliminar">
+                                        <i class="bi bi-trash-fill"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+
+        <div class="border rounded p-3 bg-light">
+            <div class="small text-muted mb-1">
+                Vista previa
+            </div>
+
+            <div id="formulaPreview"
+                 class="fw-semibold"
+                 style="font-family: Consolas, 'Courier New', monospace;">
+                Fórmula sin construir
+            </div>
+
+            <div class="small text-muted mt-2">
+                Las constantes marcadas como porcentaje se interpretan internamente como valor dividido entre 100.
+                Ejemplo: 10.00% equivale a 0.10.
+            </div>
+        </div>
+
+    </div>
+
+    <div id="closedSection"
+         class="app-card app-card-elevated mb-4">
+
+        <h3 class="app-section-title mb-1">
+            Preguntas cerradas
+        </h3>
+
+        <p class="text-muted mb-3">
+            Cada pregunta utiliza la escala cerrada configurada abajo.
+            Los pesos de todas las preguntas deben sumar exactamente 100.00%.
+        </p>
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>
+                <span class="small text-muted">Total preguntas:</span>
+                <strong id="questionsTotal">0.00%</strong>
+            </div>
+
+            <button type="button"
+                    id="addQuestion"
+                    class="btn app-btn-outline btn-sm">
+                <i class="bi bi-plus-lg me-1"></i>
+                Agregar pregunta
+            </button>
+        </div>
+
+        <div class="table-responsive mb-4">
+            <table class="table app-table align-middle">
+
+                <thead>
+                    <tr>
+                        <th>Pregunta</th>
+                        <th style="width:180px;">Peso</th>
+                        <th style="width:70px;"></th>
+                    </tr>
+                </thead>
+
+                <tbody id="questionsBody">
+                    @for (var i = 0; i < Model.Preguntas.Count; i++)
+                    {
+                        <tr>
+                            <td>
+                                <input name="Preguntas[@i].Pregunta"
+                                       value="@Model.Preguntas[i].Pregunta"
+                                       class="form-control app-input"
+                                       maxlength="1000" />
+                            </td>
+
+                            <td>
+                                <div class="input-group">
+                                    <input name="Preguntas[@i].PesoPct"
+                                           value="@Model.Preguntas[i].PesoPct.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)"
+                                           type="number"
+                                           min="0"
+                                           max="100"
+                                           step="any"
+                                           class="form-control js-question-weight" />
+                                    <span class="input-group-text">%</span>
+                                </div>
+                            </td>
+
+                            <td class="text-end">
+                                <button type="button"
+                                        class="btn app-action-btn app-action-delete js-remove-row">
+                                    <i class="bi bi-trash-fill"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+
+        <hr />
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div>
+                <h4 class="h6 mb-1">Escala de respuestas</h4>
+                <div class="small text-muted">
+                    Debe existir una opción equivalente exactamente a 100.00%.
+                    Puede incluir opciones superiores a 100.00%.
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="button"
+                        id="loadSuggestedScale"
+                        class="btn app-btn-outline btn-sm">
+                    Cargar escala sugerida
+                </button>
+
+                <button type="button"
+                        id="addScale"
+                        class="btn app-btn-outline btn-sm">
+                    <i class="bi bi-plus-lg me-1"></i>
+                    Agregar opción
+                </button>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table app-table align-middle">
+
+                <thead>
+                    <tr>
+                        <th style="width:180px;">Código</th>
+                        <th>Respuesta</th>
+                        <th style="width:220px;">Equivalencia</th>
+                        <th style="width:70px;"></th>
+                    </tr>
+                </thead>
+
+                <tbody id="scaleBody">
+                    @for (var i = 0; i < Model.Escala.Count; i++)
+                    {
+                        <tr>
+                            <td>
+                                <input name="Escala[@i].Codigo"
+                                       value="@Model.Escala[i].Codigo"
+                                       class="form-control app-input"
+                                       maxlength="50" />
+                            </td>
+
+                            <td>
+                                <input name="Escala[@i].Etiqueta"
+                                       value="@Model.Escala[i].Etiqueta"
+                                       class="form-control app-input"
+                                       maxlength="200" />
+                            </td>
+
+                            <td>
+                                <div class="input-group">
+                                    <input name="Escala[@i].PorcentajeCumplimiento"
+                                           value="@Model.Escala[i].PorcentajeCumplimiento.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)"
+                                           type="number"
+                                           min="0"
+                                           max="999.99"
+                                           step="any"
+                                           class="form-control js-percent" />
+
+                                    <span class="input-group-text">%</span>
+                                </div>
+                            </td>
+
+                            <td class="text-end">
+                                <button type="button"
+                                        class="btn app-action-btn app-action-delete js-remove-row">
+                                    <i class="bi bi-trash-fill"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+
+    <div class="d-flex justify-content-end gap-2 mb-4">
+        <button type="submit"
+                class="btn app-btn-primary">
+            Guardar método
+        </button>
+
+        <a asp-action="Index"
+           class="btn app-btn-outline">
+            Cancelar
+        </a>
+    </div>
+
+</form>
+
+@if (Model.Historial.Count > 0)
+{
+    <div class="app-card app-card-elevated">
+
+        <h3 class="app-section-title mb-3">
+            Historial de versiones
+        </h3>
+
+        <div class="table-responsive">
+            <table class="table app-table align-middle mb-0">
+
+                <thead>
+                    <tr>
+                        <th>Versión</th>
+                        <th>Método</th>
+                        <th>Vigencia desde</th>
+                        <th>Vigencia hasta</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in Model.Historial)
+                    {
+                        <tr>
+                            <td>v@item.Version</td>
+                            <td>@item.TipoMetodo</td>
+                            <td>@item.VigenciaDesde.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                @(item.VigenciaHasta.HasValue
+                                    ? item.VigenciaHasta.Value.ToString("dd/MM/yyyy")
+                                    : "-")
+                            </td>
+                            <td>
+                                <span class="app-badge @(item.Activo ? "app-badge-success" : "app-badge-secondary")">
+                                    @(item.Activo ? "Vigente" : "Histórico")
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const type = document.getElementById("tipoMetodo");
+            const manual = document.getElementById("manualSection");
+            const formula = document.getElementById("formulaSection");
+            const closed = document.getElementById("closedSection");
+
+            const questionsBody = document.getElementById("questionsBody");
+            const variablesBody = document.getElementById("variablesBody");
+            const formulaTokensBody = document.getElementById("formulaTokensBody");
+            const scaleBody = document.getElementById("scaleBody");
+
+            const questionsTotal = document.getElementById("questionsTotal");
+            const addFormulaTokenButton = document.getElementById("addFormulaToken");
+            const formulaBuilderEmpty = document.getElementById("formulaBuilderEmpty");
+            const formulaPreview = document.getElementById("formulaPreview");
+
+            function normalizeNumber(input, decimals = 2) {
+                if (!input.value) {
+                    return;
+                }
+
+                const value = Number(
+                    String(input.value).replace(",", ".")
+                );
+
+                if (!Number.isNaN(value)) {
+                    input.value = value.toFixed(decimals);
+                }
+            }
+
+            function refreshSections() {
+                const value = type.value;
+
+                manual.style.display =
+                    value === "Manual" ? "" : "none";
+
+                formula.style.display =
+                    value === "Formula" ? "" : "none";
+
+                closed.style.display =
+                    value === "Encuesta" ||
+                    value === "Checklist"
+                        ? ""
+                        : "none";
+            }
+
+            function renumberRows(body, prefix) {
+                Array.from(
+                    body.querySelectorAll("tr")
+                ).forEach(function (row, index) {
+                    row.querySelectorAll("[name]")
+                        .forEach(function (input) {
+                            const separator =
+                                input.name.indexOf("].");
+
+                            if (separator < 0) {
+                                return;
+                            }
+
+                            const property =
+                                input.name.substring(
+                                    separator + 2
+                                );
+
+                            input.name =
+                                `${prefix}[${index}].${property}`;
+                        });
+                });
+            }
+
+            function calculateQuestions() {
+                let total = 0;
+
+                questionsBody
+                    .querySelectorAll(".js-question-weight")
+                    .forEach(function (input) {
+                        const value =
+                            parseFloat(input.value || "0");
+
+                        if (!Number.isNaN(value)) {
+                            total += value;
+                        }
+                    });
+
+                questionsTotal.textContent =
+                    total.toLocaleString(
+                        "es-SV",
+                        {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        }
+                    ) + "%";
+
+                const complete =
+                    Math.abs(total - 100) < 0.005;
+
+                questionsTotal.classList.toggle(
+                    "text-success",
+                    complete
+                );
+
+                questionsTotal.classList.toggle(
+                    "text-danger",
+                    !complete
+                );
+            }
+
+            function addQuestion() {
+                const index =
+                    questionsBody.querySelectorAll("tr").length;
+
+                const row =
+                    document.createElement("tr");
+
+                row.innerHTML = `
+                    <td>
+                        <input name="Preguntas[${index}].Pregunta"
+                               class="form-control app-input"
+                               maxlength="1000" />
+                    </td>
+                    <td>
+                        <div class="input-group">
+                            <input name="Preguntas[${index}].PesoPct"
+                                   type="number"
+                                   min="0"
+                                   max="100"
+                                   step="any"
+                                   value="0.00"
+                                   class="form-control js-question-weight" />
+                            <span class="input-group-text">%</span>
+                        </div>
+                    </td>
+                    <td class="text-end">
+                        <button type="button"
+                                class="btn app-action-btn app-action-delete js-remove-question">
+                            <i class="bi bi-trash-fill"></i>
+                        </button>
+                    </td>`;
+
+                questionsBody.appendChild(row);
+
+                bindQuestionRow(row);
+                calculateQuestions();
+            }
+
+            function bindQuestionRow(row) {
+                const weight =
+                    row.querySelector(".js-question-weight");
+
+                const remove =
+                    row.querySelector(".js-remove-question, .js-remove-row");
+
+                if (weight) {
+                    weight.addEventListener(
+                        "input",
+                        calculateQuestions
+                    );
+
+                    weight.addEventListener(
+                        "blur",
+                        function () {
+                            normalizeNumber(weight);
+                            calculateQuestions();
+                        }
+                    );
+                }
+
+                if (remove) {
+                    remove.addEventListener(
+                        "click",
+                        function () {
+                            row.remove();
+                            renumberRows(
+                                questionsBody,
+                                "Preguntas"
+                            );
+                            calculateQuestions();
+                        }
+                    );
+                }
+            }
+
+            function getVariables() {
+                return Array.from(
+                    variablesBody.querySelectorAll("tr")
+                )
+                .map(function (row) {
+                    const codeInput =
+                        row.querySelector(".js-variable-code");
+
+                    const nameInput =
+                        row.querySelector(".js-variable-name");
+
+                    return {
+                        codigo:
+                            (codeInput?.value || "")
+                                .trim()
+                                .toUpperCase(),
+                        nombre:
+                            (nameInput?.value || "")
+                                .trim()
+                    };
+                })
+                .filter(function (item) {
+                    return item.codigo.length > 0;
+                });
+            }
+
+            function refreshVariableOptions(
+                oldCode = null,
+                newCode = null
+            ) {
+                const variables = getVariables();
+
+                formulaTokensBody
+                    .querySelectorAll(".js-token-variable")
+                    .forEach(function (select) {
+                        let current = select.value;
+
+                        if (oldCode &&
+                            newCode &&
+                            current === oldCode) {
+                            current = newCode;
+                        }
+
+                        select.innerHTML = "";
+
+                        select.appendChild(
+                            new Option(
+                                "Seleccione una variable...",
+                                ""
+                            )
+                        );
+
+                        variables.forEach(function (variable) {
+                            const label =
+                                variable.nombre
+                                    ? `${variable.codigo} - ${variable.nombre}`
+                                    : variable.codigo;
+
+                            select.appendChild(
+                                new Option(
+                                    label,
+                                    variable.codigo
+                                )
+                            );
+                        });
+
+                        if (variables.some(
+                            x => x.codigo === current
+                        )) {
+                            select.value = current;
+                        }
+                    });
+
+                const hasVariables =
+                    variables.length > 0;
+
+                addFormulaTokenButton.disabled =
+                    !hasVariables;
+
+                formulaBuilderEmpty.classList.toggle(
+                    "d-none",
+                    hasVariables
+                );
+
+                refreshFormulaPreview();
+            }
+
+            function addVariable() {
+                const index =
+                    variablesBody.querySelectorAll("tr").length;
+
+                const row =
+                    document.createElement("tr");
+
+                row.innerHTML = `
+                    <td>
+                        <input name="Variables[${index}].Codigo"
+                               class="form-control app-input js-variable-code"
+                               maxlength="50"
+                               placeholder="Ej. REAL_SINII" />
+                    </td>
+                    <td>
+                        <input name="Variables[${index}].Nombre"
+                               class="form-control app-input js-variable-name"
+                               maxlength="200"
+                               placeholder="Ej. Recaudación real SINI" />
+                    </td>
+                    <td>
+                        <select name="Variables[${index}].TipoDato"
+                                class="form-select app-input">
+                            <option value="Entero">Entero</option>
+                            <option value="Decimal" selected>Decimal</option>
+                        </select>
+                    </td>
+                    <td>
+                        <input name="Variables[${index}].Descripcion"
+                               class="form-control app-input"
+                               maxlength="500" />
+                    </td>
+                    <td class="text-end">
+                        <button type="button"
+                                class="btn app-action-btn app-action-delete js-remove-variable"
+                                title="Eliminar variable">
+                            <i class="bi bi-trash-fill"></i>
+                        </button>
+                    </td>`;
+
+                variablesBody.appendChild(row);
+                bindVariableRow(row);
+            }
+
+            function bindVariableRow(row) {
+                const code =
+                    row.querySelector(".js-variable-code");
+
+                const name =
+                    row.querySelector(".js-variable-name");
+
+                const remove =
+                    row.querySelector(".js-remove-variable");
+
+                if (code) {
+                    code.dataset.previousCode =
+                        (code.value || "")
+                            .trim()
+                            .toUpperCase();
+
+                    code.addEventListener(
+                        "blur",
+                        function () {
+                            const oldCode =
+                                code.dataset.previousCode || "";
+
+                            const newCode =
+                                (code.value || "")
+                                    .trim()
+                                    .toUpperCase();
+
+                            code.value = newCode;
+                            code.dataset.previousCode =
+                                newCode;
+
+                            refreshVariableOptions(
+                                oldCode,
+                                newCode
+                            );
+                        }
+                    );
+                }
+
+                if (name) {
+                    name.addEventListener(
+                        "input",
+                        function () {
+                            refreshVariableOptions();
+                        }
+                    );
+                }
+
+                if (remove) {
+                    remove.addEventListener(
+                        "click",
+                        function () {
+                            const removedCode =
+                                (code?.value || "")
+                                    .trim()
+                                    .toUpperCase();
+
+                            row.remove();
+
+                            renumberRows(
+                                variablesBody,
+                                "Variables"
+                            );
+
+                            formulaTokensBody
+                                .querySelectorAll(".js-token-variable")
+                                .forEach(function (select) {
+                                    if (select.value === removedCode) {
+                                        select.value = "";
+                                    }
+                                });
+
+                            refreshVariableOptions();
+                        }
+                    );
+                }
+            }
+
+            function refreshTokenRow(row) {
+                const tokenType =
+                    row.querySelector(".js-token-type").value;
+
+                row.querySelector(".js-variable-token")
+                    .classList.toggle(
+                        "d-none",
+                        tokenType !== "Variable"
+                    );
+
+                row.querySelector(".js-operator-token")
+                    .classList.toggle(
+                        "d-none",
+                        tokenType !== "Operador"
+                    );
+
+                row.querySelector(".js-constant-token")
+                    .classList.toggle(
+                        "d-none",
+                        tokenType !== "Constante"
+                    );
+            }
+
+            function renumberFormulaTokens() {
+                Array.from(
+                    formulaTokensBody.querySelectorAll(".js-token-row")
+                ).forEach(function (row, index) {
+                    const order =
+                        row.querySelector(".js-token-order");
+
+                    if (order) {
+                        order.textContent = index + 1;
+                    }
+                });
+
+                renumberRows(
+                    formulaTokensBody,
+                    "FormulaTokens"
+                );
+
+                refreshFormulaPreview();
+            }
+
+            function bindFormulaTokenRow(row) {
+                const tokenType =
+                    row.querySelector(".js-token-type");
+
+                const variable =
+                    row.querySelector(".js-token-variable");
+
+                const operator =
+                    row.querySelector(".js-token-operator");
+
+                const constant =
+                    row.querySelector(".js-token-constant");
+
+                const constantType =
+                    row.querySelector(".js-token-constant-type");
+
+                tokenType.addEventListener(
+                    "change",
+                    function () {
+                        refreshTokenRow(row);
+                        refreshFormulaPreview();
+                    }
+                );
+
+                [variable, operator, constant, constantType]
+                    .filter(Boolean)
+                    .forEach(function (control) {
+                        control.addEventListener(
+                            "input",
+                            refreshFormulaPreview
+                        );
+
+                        control.addEventListener(
+                            "change",
+                            refreshFormulaPreview
+                        );
+                    });
+
+                if (constant) {
+                    constant.addEventListener(
+                        "blur",
+                        function () {
+                            normalizeNumber(
+                                constant,
+                                constantType.value === "Porcentaje"
+                                    ? 2
+                                    : 2
+                            );
+
+                            refreshFormulaPreview();
+                        }
+                    );
+                }
+
+                row.querySelector(".js-remove-token")
+                    .addEventListener(
+                        "click",
+                        function () {
+                            row.remove();
+                            renumberFormulaTokens();
+                        }
+                    );
+
+                row.querySelector(".js-token-up")
+                    .addEventListener(
+                        "click",
+                        function () {
+                            const previous =
+                                row.previousElementSibling;
+
+                            if (previous) {
+                                formulaTokensBody.insertBefore(
+                                    row,
+                                    previous
+                                );
+
+                                renumberFormulaTokens();
+                            }
+                        }
+                    );
+
+                row.querySelector(".js-token-down")
+                    .addEventListener(
+                        "click",
+                        function () {
+                            const next =
+                                row.nextElementSibling;
+
+                            if (next) {
+                                formulaTokensBody.insertBefore(
+                                    next,
+                                    row
+                                );
+
+                                renumberFormulaTokens();
+                            }
+                        }
+                    );
+
+                refreshTokenRow(row);
+            }
+
+            function addFormulaToken() {
+                const index =
+                    formulaTokensBody.querySelectorAll(".js-token-row").length;
+
+                const row =
+                    document.createElement("tr");
+
+                row.className =
+                    "js-token-row";
+
+                row.innerHTML = `
+                    <td class="fw-semibold js-token-order">
+                        ${index + 1}
+                    </td>
+
+                    <td>
+                        <select name="FormulaTokens[${index}].TipoToken"
+                                class="form-select app-input js-token-type">
+                            <option value="Variable" selected>Variable</option>
+                            <option value="Operador">Operador</option>
+                            <option value="Constante">Constante</option>
+                        </select>
+                    </td>
+
+                    <td>
+                        <div class="js-variable-token">
+                            <select name="FormulaTokens[${index}].VariableCodigo"
+                                    class="form-select app-input js-token-variable">
+                                <option value="">Seleccione una variable...</option>
+                            </select>
+                        </div>
+
+                        <div class="js-operator-token d-none">
+                            <select name="FormulaTokens[${index}].Operador"
+                                    class="form-select app-input js-token-operator">
+                                <option value="">Seleccione un operador...</option>
+                                <option value="+">+ Suma</option>
+                                <option value="-">- Resta</option>
+                                <option value="*">* Multiplicación</option>
+                                <option value="/">/ División</option>
+                                <option value="("> ( Abrir agrupación</option>
+                                <option value=")">) Cerrar agrupación</option>
+                            </select>
+                        </div>
+
+                        <div class="js-constant-token d-none">
+                            <div class="row g-2">
+                                <div class="col-md-7">
+                                    <input name="FormulaTokens[${index}].ValorConstante"
+                                           type="number"
+                                           min="0"
+                                           step="any"
+                                           class="form-control app-input js-token-constant"
+                                           placeholder="Valor" />
+                                </div>
+
+                                <div class="col-md-5">
+                                    <select name="FormulaTokens[${index}].TipoConstante"
+                                            class="form-select app-input js-token-constant-type">
+                                        <option value="Numero" selected>Número</option>
+                                        <option value="Porcentaje">Porcentaje</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            <button type="button"
+                                    class="btn app-action-btn app-action-view js-token-up"
+                                    title="Subir">
+                                <i class="bi bi-arrow-up"></i>
+                            </button>
+
+                            <button type="button"
+                                    class="btn app-action-btn app-action-view js-token-down"
+                                    title="Bajar">
+                                <i class="bi bi-arrow-down"></i>
+                            </button>
+
+                            <button type="button"
+                                    class="btn app-action-btn app-action-delete js-remove-token"
+                                    title="Eliminar">
+                                <i class="bi bi-trash-fill"></i>
+                            </button>
+                        </div>
+                    </td>`;
+
+                formulaTokensBody.appendChild(row);
+
+                bindFormulaTokenRow(row);
+                refreshVariableOptions();
+                renumberFormulaTokens();
+            }
+
+            function refreshFormulaPreview() {
+                const parts = [];
+
+                formulaTokensBody
+                    .querySelectorAll(".js-token-row")
+                    .forEach(function (row) {
+                        const tokenType =
+                            row.querySelector(".js-token-type").value;
+
+                        if (tokenType === "Variable") {
+                            const code =
+                                row.querySelector(".js-token-variable").value;
+
+                            parts.push(
+                                code || "[Variable]"
+                            );
+
+                            return;
+                        }
+
+                        if (tokenType === "Operador") {
+                            const operator =
+                                row.querySelector(".js-token-operator").value;
+
+                            parts.push(
+                                operator || "[Operador]"
+                            );
+
+                            return;
+                        }
+
+                        const constant =
+                            row.querySelector(".js-token-constant").value;
+
+                        const constantType =
+                            row.querySelector(".js-token-constant-type").value;
+
+                        if (!constant) {
+                            parts.push("[Constante]");
+                            return;
+                        }
+
+                        const value =
+                            Number(
+                                String(constant).replace(",", ".")
+                            );
+
+                        if (Number.isNaN(value)) {
+                            parts.push("[Constante]");
+                            return;
+                        }
+
+                        parts.push(
+                            constantType === "Porcentaje"
+                                ? `${value.toFixed(2)}%`
+                                : value.toFixed(2)
+                        );
+                    });
+
+                formulaPreview.textContent =
+                    parts.length > 0
+                        ? parts.join(" ")
+                        : "Fórmula sin construir";
+            }
+
+            function addScale(
+                code = "",
+                label = "",
+                percent = 100
+            ) {
+                const index =
+                    scaleBody.querySelectorAll("tr").length;
+
+                const row =
+                    document.createElement("tr");
+
+                row.innerHTML = `
+                    <td>
+                        <input name="Escala[${index}].Codigo"
+                               value="${code}"
+                               class="form-control app-input"
+                               maxlength="50" />
+                    </td>
+                    <td>
+                        <input name="Escala[${index}].Etiqueta"
+                               value="${label}"
+                               class="form-control app-input"
+                               maxlength="200" />
+                    </td>
+                    <td>
+                        <div class="input-group">
+                            <input name="Escala[${index}].PorcentajeCumplimiento"
+                                   value="${Number(percent).toFixed(2)}"
+                                   type="number"
+                                   min="0"
+                                   max="999.99"
+                                   step="any"
+                                   class="form-control js-percent" />
+                            <span class="input-group-text">%</span>
+                        </div>
+                    </td>
+                    <td class="text-end">
+                        <button type="button"
+                                class="btn app-action-btn app-action-delete js-remove-scale">
+                            <i class="bi bi-trash-fill"></i>
+                        </button>
+                    </td>`;
+
+                scaleBody.appendChild(row);
+                bindScaleRow(row);
+            }
+
+            function bindScaleRow(row) {
+                const percentInput =
+                    row.querySelector(".js-percent");
+
+                const remove =
+                    row.querySelector(".js-remove-scale, .js-remove-row");
+
+                if (percentInput) {
+                    percentInput.addEventListener(
+                        "blur",
+                        function () {
+                            normalizeNumber(percentInput);
+                        }
+                    );
+                }
+
+                if (remove) {
+                    remove.addEventListener(
+                        "click",
+                        function () {
+                            row.remove();
+                            renumberRows(
+                                scaleBody,
+                                "Escala"
+                            );
+                        }
+                    );
+                }
+            }
+
+            function loadSuggestedScale() {
+                scaleBody.innerHTML = "";
+
+                if (type.value === "Checklist") {
+                    addScale(
+                        "CUMPLE",
+                        "Cumple totalmente",
+                        100
+                    );
+
+                    addScale(
+                        "PARCIAL",
+                        "Cumple parcialmente",
+                        50
+                    );
+
+                    addScale(
+                        "NO_CUMPLE",
+                        "No cumple",
+                        0
+                    );
+
+                    return;
+                }
+
+                addScale(
+                    "EXCEDE",
+                    "Excede las expectativas",
+                    120
+                );
+
+                addScale(
+                    "CUMPLE",
+                    "Cumple con las expectativas",
+                    100
+                );
+
+                addScale(
+                    "PARCIAL",
+                    "Cumple parcialmente",
+                    80
+                );
+
+                addScale(
+                    "BAJO",
+                    "Por debajo de las expectativas",
+                    60
+                );
+
+                addScale(
+                    "NO_CUMPLE",
+                    "No cumple",
+                    0
+                );
+            }
+
+            document
+                .querySelectorAll("#questionsBody tr")
+                .forEach(bindQuestionRow);
+
+            document
+                .querySelectorAll("#variablesBody tr")
+                .forEach(bindVariableRow);
+
+            document
+                .querySelectorAll("#formulaTokensBody .js-token-row")
+                .forEach(bindFormulaTokenRow);
+
+            document
+                .querySelectorAll("#scaleBody tr")
+                .forEach(bindScaleRow);
+
+            document
+                .querySelectorAll(".js-question-weight, .js-percent")
+                .forEach(function (input) {
+                    normalizeNumber(input);
+                });
+
+            document
+                .getElementById("addQuestion")
+                .addEventListener(
+                    "click",
+                    addQuestion
+                );
+
+            document
+                .getElementById("addVariable")
+                .addEventListener(
+                    "click",
+                    addVariable
+                );
+
+            addFormulaTokenButton
+                .addEventListener(
+                    "click",
+                    addFormulaToken
+                );
+
+            document
+                .getElementById("addScale")
+                .addEventListener(
+                    "click",
+                    function () {
+                        addScale();
+                    }
+                );
+
+            document
+                .getElementById("loadSuggestedScale")
+                .addEventListener(
+                    "click",
+                    loadSuggestedScale
+                );
+
+            type.addEventListener(
+                "change",
+                refreshSections
+            );
+
+            document
+                .getElementById("metodoForm")
+                .addEventListener(
+                    "submit",
+                    function () {
+                        renumberRows(
+                            variablesBody,
+                            "Variables"
+                        );
+
+                        renumberFormulaTokens();
+
+                        renumberRows(
+                            questionsBody,
+                            "Preguntas"
+                        );
+
+                        renumberRows(
+                            scaleBody,
+                            "Escala"
+                        );
+                    }
+                );
+
+            refreshSections();
+            refreshVariableOptions();
+            renumberFormulaTokens();
+            calculateQuestions();
+        });
+    </script>
+}

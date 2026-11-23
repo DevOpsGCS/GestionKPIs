@@ -1,0 +1,586 @@
+@model GestionKPIs.Web.Models.ViewModels.Metas.MetaCommonConfigureViewModel
+
+@{
+    ViewData["Title"] = "Configurar metas comunes";
+}
+
+<div class="app-page-header mb-4">
+
+    <div>
+        <span class="app-page-kicker">Metas</span>
+
+        <h1 class="app-page-title">
+            Configurar metas comunes
+        </h1>
+
+        <p class="app-page-subtitle mb-0">
+            @Model.PerfilCodigo - @Model.PerfilNombre
+        </p>
+    </div>
+
+    <div>
+        <a asp-action="Index"
+           class="btn app-btn-outline">
+
+            <i class="bi bi-arrow-left me-1"></i>
+            Volver a perfiles
+
+        </a>
+    </div>
+
+</div>
+
+<div class="app-card app-card-elevated mb-4">
+
+    <div class="row g-3">
+
+        <div class="col-md-3">
+            <div class="app-detail-label">Perfil</div>
+            <div class="app-detail-value">
+                @Model.PerfilCodigo - @Model.PerfilNombre
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="app-detail-label">Tipo de sujeto</div>
+            <div class="app-detail-value">@Model.TipoSujeto</div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="app-detail-label">Sujetos vigentes</div>
+            <div class="app-detail-value">@Model.TotalSujetos</div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="app-detail-label">Esquema</div>
+            <div class="app-detail-value">@Model.EsquemaCodigo</div>
+        </div>
+
+        <div class="col-md-12">
+            <div class="app-detail-label">Vigencia</div>
+            <div class="app-detail-value">@Model.VigenciaTexto</div>
+        </div>
+
+    </div>
+
+</div>
+
+<div class="alert alert-warning border mb-4">
+
+    <i class="bi bi-people-fill me-1"></i>
+
+    Las metas de esta pantalla corresponden únicamente a los
+    <strong>KPI comunes del perfil</strong> y se aplicarán a los
+    <strong>@Model.TotalSujetos sujeto(s) vigentes</strong>.
+    Si actualmente existen metas distintas entre sujetos, guardar aquí las unificará.
+
+</div>
+
+<div asp-validation-summary="All"
+     class="text-danger mb-3"></div>
+
+@if (Model.Componentes.Count == 0)
+{
+    <div class="app-card app-card-elevated">
+        <div class="text-center py-5 text-muted">
+            No existen KPI comunes asignados a este perfil.
+        </div>
+    </div>
+}
+else
+{
+    <form asp-action="ConfigureCommon"
+          method="post"
+          id="metaForm">
+
+        @Html.AntiForgeryToken()
+
+        <input asp-for="PerfilEvaluacionId"
+               type="hidden" />
+
+        @for (var i = 0; i < Model.Metas.Count; i++)
+        {
+            <input type="hidden"
+                   name="Metas[@i].KpiMetaId"
+                   value="@Model.Metas[i].KpiMetaId" />
+
+            <input type="hidden"
+                   name="Metas[@i].PerfilComponenteId"
+                   value="@Model.Metas[i].PerfilComponenteId" />
+
+            <input type="hidden"
+                   name="Metas[@i].KpiId"
+                   value="@Model.Metas[i].KpiId" />
+
+            <input type="hidden"
+                   name="Metas[@i].PeriodoId"
+                   value="@Model.Metas[i].PeriodoId" />
+        }
+
+        @foreach (var componente in Model.Componentes)
+        {
+            <div class="app-card app-card-elevated mb-4">
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+
+                    <div>
+                        <h2 class="app-section-title mb-1">
+                            @componente.ComponenteNombre
+                        </h2>
+
+                        <div class="small text-muted">
+                            Peso en la evaluación final:
+                            <strong>
+                                @componente.PesoComponentePct.ToString("0.00")%
+                            </strong>
+                        </div>
+                    </div>
+
+                </div>
+
+                @foreach (var kpi in componente.Kpis)
+                {
+                    <div class="border rounded-3 p-3 mb-3 js-kpi-block">
+
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+
+                            <div>
+                                <div class="fw-semibold">
+                                    @kpi.KpiCodigo - @kpi.KpiNombre
+                                </div>
+
+                                <div class="small text-muted mt-1">
+                                    Periodicidad:
+                                    <strong>@kpi.Periodicidad</strong>
+
+                                    <span class="mx-2">•</span>
+
+                                    Método:
+                                    <strong>@kpi.Metodo</strong>
+                                </div>
+                            </div>
+
+                            @if (kpi.Habilitado &&
+                                kpi.IndicesMetas.Count > 1)
+                            {
+                                <button type="button"
+                                        class="btn app-btn-outline btn-sm js-copy-meta">
+                                    <i class="bi bi-copy me-1"></i>
+                                    Copiar primera meta a todos
+                                </button>
+                            }
+
+                        </div>
+
+                        @if (!kpi.Habilitado)
+                        {
+                            <div class="alert alert-warning border mb-0">
+                                Este KPI todavía no tiene un método de medición activo.
+                                Configure primero el método antes de registrar metas.
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="table-responsive">
+
+                                <table class="table app-table align-middle mb-0">
+
+                                    <thead>
+                                        <tr>
+                                            <th style="min-width:170px;">Período</th>
+                                            <th style="min-width:190px;">Comparación</th>
+                                            <th style="min-width:170px;">Objetivo</th>
+                                            <th style="min-width:170px;">Mínimo</th>
+                                            <th style="min-width:170px;">Máximo</th>
+                                            <th style="min-width:220px;">Descripción</th>
+                                            <th style="min-width:135px;">Estado común</th>
+                                            <th style="min-width:110px;">Período</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+
+                                        @foreach (var metaIndex in kpi.IndicesMetas)
+                                        {
+                                            var meta = Model.Metas[metaIndex];
+
+                                            <tr class="js-meta-row"
+                                                data-index="@metaIndex"
+                                                data-editable="@meta.PuedeEditar.ToString().ToLowerInvariant()">
+
+                                                <td>
+                                                    <div class="fw-semibold">
+                                                        @meta.PeriodoNombre
+                                                    </div>
+
+                                                    @if (meta.EstadoComun == "Parcial")
+                                                    {
+                                                        <div class="small text-warning">
+                                                            Falta aplicarla a uno o más sujetos
+                                                        </div>
+                                                    }
+                                                    else if (meta.EstadoComun == "Diferente")
+                                                    {
+                                                        <div class="small text-danger">
+                                                            Existen valores distintos entre sujetos
+                                                        </div>
+                                                    }
+                                                </td>
+
+                                                <td>
+                                                    @if (meta.PuedeEditar)
+                                                    {
+                                                        <select name="Metas[@metaIndex].TipoComparacion"
+                                                                class="form-select app-input js-comparison">
+
+                                                            <option value="">
+                                                                Sin configurar
+                                                            </option>
+
+                                                            <option value="MayorIgual"
+                                                                    selected="@(meta.TipoComparacion == "MayorIgual")">
+                                                                Mayor o igual
+                                                            </option>
+
+                                                            <option value="MenorIgual"
+                                                                    selected="@(meta.TipoComparacion == "MenorIgual")">
+                                                                Menor o igual
+                                                            </option>
+
+                                                            <option value="Entre"
+                                                                    selected="@(meta.TipoComparacion == "Entre")">
+                                                                Entre
+                                                            </option>
+
+                                                            <option value="Igual"
+                                                                    selected="@(meta.TipoComparacion == "Igual")">
+                                                                Igual
+                                                            </option>
+
+                                                        </select>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span>
+                                                            @(string.IsNullOrWhiteSpace(meta.TipoComparacion)
+                                                                ? "-"
+                                                                : meta.TipoComparacion)
+                                                        </span>
+                                                    }
+                                                </td>
+
+                                                <td>
+                                                    @if (meta.PuedeEditar)
+                                                    {
+                                                        <input name="Metas[@metaIndex].ValorObjetivo"
+                                                               value="@(meta.ValorObjetivo?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))"
+                                                               type="number"
+                                                               step="any"
+                                                               class="form-control app-input js-objective" />
+                                                    }
+                                                    else
+                                                    {
+                                                        @(meta.ValorObjetivo?.ToString("0.00") ?? "-")
+                                                    }
+                                                </td>
+
+                                                <td>
+                                                    @if (meta.PuedeEditar)
+                                                    {
+                                                        <input name="Metas[@metaIndex].ValorMinimo"
+                                                               value="@(meta.ValorMinimo?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))"
+                                                               type="number"
+                                                               step="any"
+                                                               class="form-control app-input js-min" />
+                                                    }
+                                                    else
+                                                    {
+                                                        @(meta.ValorMinimo?.ToString("0.00") ?? "-")
+                                                    }
+                                                </td>
+
+                                                <td>
+                                                    @if (meta.PuedeEditar)
+                                                    {
+                                                        <input name="Metas[@metaIndex].ValorMaximo"
+                                                               value="@(meta.ValorMaximo?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))"
+                                                               type="number"
+                                                               step="any"
+                                                               class="form-control app-input js-max" />
+                                                    }
+                                                    else
+                                                    {
+                                                        @(meta.ValorMaximo?.ToString("0.00") ?? "-")
+                                                    }
+                                                </td>
+
+                                                <td>
+                                                    @if (meta.PuedeEditar)
+                                                    {
+                                                        <input name="Metas[@metaIndex].Descripcion"
+                                                               value="@meta.Descripcion"
+                                                               maxlength="500"
+                                                               class="form-control app-input js-description"
+                                                               placeholder="Opcional" />
+                                                    }
+                                                    else
+                                                    {
+                                                        @(string.IsNullOrWhiteSpace(meta.Descripcion)
+                                                            ? "-"
+                                                            : meta.Descripcion)
+                                                    }
+                                                </td>
+
+                                                <td>
+                                                    @if (meta.EstadoComun == "Configurado")
+                                                    {
+                                                        <span class="app-badge app-badge-success">
+                                                            Configurado
+                                                        </span>
+                                                    }
+                                                    else if (meta.EstadoComun == "Parcial")
+                                                    {
+                                                        <span class="badge rounded-pill text-bg-warning">
+                                                            Parcial
+                                                        </span>
+                                                    }
+                                                    else if (meta.EstadoComun == "Diferente")
+                                                    {
+                                                        <span class="badge rounded-pill text-bg-danger">
+                                                            Diferente
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="app-badge app-badge-secondary">
+                                                            Pendiente
+                                                        </span>
+                                                    }
+                                                </td>
+
+                                                <td>
+                                                    @if (meta.EstadoPeriodo == "Abierto")
+                                                    {
+                                                        <span class="app-badge app-badge-success">
+                                                            Abierto
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="app-badge app-badge-secondary">
+                                                            Cerrado
+                                                        </span>
+                                                    }
+                                                </td>
+
+                                            </tr>
+                                        }
+
+                                    </tbody>
+
+                                </table>
+
+                            </div>
+                        }
+
+                    </div>
+                }
+
+            </div>
+        }
+
+        <div class="d-flex justify-content-end gap-2 mb-4">
+
+            <button type="submit"
+                    class="btn app-btn-primary">
+                Aplicar metas comunes
+            </button>
+
+            <a asp-action="Index"
+               class="btn app-btn-outline">
+                Cancelar
+            </a>
+
+        </div>
+
+    </form>
+}
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            function normalize(input) {
+                if (!input || input.value === "") return;
+
+                const value = Number(input.value);
+
+                if (!Number.isNaN(value)) {
+                    input.value = value.toFixed(2);
+                }
+            }
+
+            function refreshRow(row) {
+                const comparison =
+                    row.querySelector(".js-comparison");
+
+                if (!comparison) return;
+
+                const objective =
+                    row.querySelector(".js-objective");
+
+                const min =
+                    row.querySelector(".js-min");
+
+                const max =
+                    row.querySelector(".js-max");
+
+                const isBetween =
+                    comparison.value === "Entre";
+
+                objective.disabled =
+                    isBetween;
+
+                min.disabled =
+                    !isBetween;
+
+                max.disabled =
+                    !isBetween;
+
+                if (isBetween) {
+                    objective.value = "";
+                } else {
+                    min.value = "";
+                    max.value = "";
+                }
+            }
+
+            document
+                .querySelectorAll(".js-meta-row")
+                .forEach(function (row) {
+
+                    const comparison =
+                        row.querySelector(".js-comparison");
+
+                    if (comparison) {
+                        comparison.addEventListener(
+                            "change",
+                            function () {
+                                refreshRow(row);
+                            });
+
+                        refreshRow(row);
+                    }
+
+                    row.querySelectorAll(
+                        ".js-objective, .js-min, .js-max"
+                    ).forEach(function (input) {
+                        input.addEventListener(
+                            "blur",
+                            function () {
+                                normalize(input);
+                            });
+                    });
+                });
+
+            document
+                .querySelectorAll(".js-copy-meta")
+                .forEach(function (button) {
+
+                    button.addEventListener(
+                        "click",
+                        function () {
+
+                            const block =
+                                button.closest(".js-kpi-block");
+
+                            const rows =
+                                Array.from(
+                                    block.querySelectorAll(
+                                        ".js-meta-row[data-editable='true']"
+                                    ));
+
+                            if (rows.length < 2) return;
+
+                            const source =
+                                rows[0];
+
+                            const sourceComparison =
+                                source.querySelector(
+                                    ".js-comparison"
+                                );
+
+                            const sourceObjective =
+                                source.querySelector(
+                                    ".js-objective"
+                                );
+
+                            const sourceMin =
+                                source.querySelector(
+                                    ".js-min"
+                                );
+
+                            const sourceMax =
+                                source.querySelector(
+                                    ".js-max"
+                                );
+
+                            const sourceDescription =
+                                source.querySelector(
+                                    ".js-description"
+                                );
+
+                            rows.slice(1).forEach(function (row) {
+
+                                const comparison =
+                                    row.querySelector(
+                                        ".js-comparison"
+                                    );
+
+                                const objective =
+                                    row.querySelector(
+                                        ".js-objective"
+                                    );
+
+                                const min =
+                                    row.querySelector(
+                                        ".js-min"
+                                    );
+
+                                const max =
+                                    row.querySelector(
+                                        ".js-max"
+                                    );
+
+                                const description =
+                                    row.querySelector(
+                                        ".js-description"
+                                    );
+
+                                comparison.value =
+                                    sourceComparison.value;
+
+                                objective.value =
+                                    sourceObjective.value;
+
+                                min.value =
+                                    sourceMin.value;
+
+                                max.value =
+                                    sourceMax.value;
+
+                                description.value =
+                                    sourceDescription.value;
+
+                                refreshRow(row);
+                            });
+                        });
+                });
+
+        });
+    </script>
+
+}

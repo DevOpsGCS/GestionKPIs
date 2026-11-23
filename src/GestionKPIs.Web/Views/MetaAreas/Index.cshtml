@@ -1,0 +1,242 @@
+@model GestionKPIs.Web.Models.ViewModels.MetaAreas.MetaAreaIndexViewModel
+
+@{
+    ViewData["Title"] = "Metas por área";
+    var paginaInicial = Math.Max(1, Model.PaginaActual - 2);
+    var paginaFinal = Math.Min(Model.TotalPaginas, Model.PaginaActual + 2);
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Evaluación</span>
+        <h1 class="app-page-title">Metas por área</h1>
+        <p class="app-page-subtitle mb-0">
+            Define una meta base para todos los empleados de un área que tengan el KPI asignado, conservando su perfil y ponderación individual.
+        </p>
+    </div>
+
+    <div>
+        <a asp-controller="Metas"
+           asp-action="Index"
+           class="btn app-btn-outline">
+            <i class="bi bi-arrow-left me-1"></i>
+            Volver a metas
+        </a>
+    </div>
+</div>
+
+<partial name="_UiMessageModal" />
+
+<div class="alert alert-info border mb-4">
+    <i class="bi bi-info-circle me-1"></i>
+    La meta por área se guarda en los mismos registros individuales de cada empleado. Después puedes crear excepciones desde <strong>Metas por KPI</strong>; si vuelves a aplicar una meta por área, esa nueva base reemplazará las excepciones de los empleados afectados.
+</div>
+
+<div class="app-card app-card-elevated">
+    <form method="get" asp-action="Index" class="mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-lg-4">
+                <label for="esquemaId" class="form-label app-form-label">Esquema de evaluación</label>
+                <select id="esquemaId" name="esquemaId" class="form-select app-input">
+                    @foreach (var esquema in Model.Esquemas)
+                    {
+                        if (Model.EsquemaEvaluacionId == esquema.EsquemaEvaluacionId)
+                        {
+                            <option value="@esquema.EsquemaEvaluacionId" selected>
+                                @esquema.Codigo - @esquema.Nombre
+                            </option>
+                        }
+                        else
+                        {
+                            <option value="@esquema.EsquemaEvaluacionId">
+                                @esquema.Codigo - @esquema.Nombre
+                            </option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="col-lg-4">
+                <label for="q" class="form-label app-form-label">Buscar</label>
+                <input id="q"
+                       name="q"
+                       value="@Model.Busqueda"
+                       class="form-control app-input"
+                       placeholder="Código, área o dirección..." />
+            </div>
+
+            <div class="col-lg-2">
+                <button type="submit" class="btn app-btn-primary w-100">
+                    <i class="bi bi-search me-1"></i>
+                    Buscar
+                </button>
+            </div>
+
+            <div class="col-lg-2">
+                <a asp-action="Index"
+                   asp-route-esquemaId="@Model.EsquemaEvaluacionId"
+                   class="btn app-btn-outline w-100">
+                    <i class="bi bi-x-circle me-1"></i>
+                    Limpiar
+                </a>
+            </div>
+        </div>
+    </form>
+
+    @if (Model.Esquemas.Count == 0)
+    {
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-diagram-3 fs-3 d-block mb-2"></i>
+            No hay esquemas activos con perfiles de empleado disponibles.
+        </div>
+    }
+    else
+    {
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="small text-muted">
+                Esquema seleccionado:
+                <strong>@Model.EsquemaNombre</strong>
+            </div>
+            <div class="app-counter-text">
+                @Model.TotalRegistros área(s)
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table app-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Área</th>
+                        <th>Dirección</th>
+                        <th class="text-center">Empleados</th>
+                        <th class="text-center">Incluidos</th>
+                        <th class="text-center">KPI asignados</th>
+                        <th class="text-center">Cobertura completa</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <i class="bi bi-search fs-3 d-block mb-2"></i>
+                                No se encontraron áreas con los filtros seleccionados.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@item.Codigo</td>
+                                <td>@item.Nombre</td>
+                                <td>@item.DireccionNombre</td>
+                                <td class="text-center">@item.TotalEmpleados</td>
+                                <td class="text-center">
+                                    @if (item.EmpleadosExcluidos > 0)
+                                    {
+                                        <span class="app-badge app-badge-secondary"
+                                              title="@item.EmpleadosExcluidos empleado(s) sin perfil único vigente">
+                                            @item.EmpleadosIncluidos de @item.TotalEmpleados
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="app-badge app-badge-success">
+                                            @item.EmpleadosIncluidos de @item.TotalEmpleados
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-center">@item.KpisAsignados</td>
+                                <td class="text-center">
+                                    @if (item.KpisAsignados > 0 && item.KpisConCoberturaCompleta == item.KpisAsignados)
+                                    {
+                                        <span class="app-badge app-badge-success">
+                                            @item.KpisConCoberturaCompleta de @item.KpisAsignados
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="app-badge app-badge-secondary">
+                                            @item.KpisConCoberturaCompleta de @item.KpisAsignados
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    @if (item.EmpleadosIncluidos > 0 && item.KpisAsignados > 0)
+                                    {
+                                        <a asp-action="Configure"
+                                           asp-route-esquemaId="@Model.EsquemaEvaluacionId"
+                                           asp-route-areaId="@item.AreaId"
+                                           class="btn app-action-btn app-action-configure"
+                                           title="Configurar metas por área"
+                                           aria-label="Configurar metas por área">
+                                            <i class="bi bi-gear-fill"></i>
+                                        </a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalRegistros > 0)
+        {
+            <div class="app-pagination-bar">
+                <div class="app-pagination-info">
+                    Mostrando @Model.RegistroInicial–@Model.RegistroFinal de @Model.TotalRegistros áreas
+                </div>
+
+                @if (Model.TotalPaginas > 1)
+                {
+                    <nav aria-label="Paginación de áreas">
+                        <ul class="pagination pagination-sm app-pagination mb-0">
+                            <li class="page-item @(Model.PaginaActual <= 1 ? "disabled" : "")">
+                                <a class="page-link"
+                                   asp-action="Index"
+                                   asp-route-esquemaId="@Model.EsquemaEvaluacionId"
+                                   asp-route-q="@Model.Busqueda"
+                                   asp-route-page="@(Model.PaginaActual - 1)">‹</a>
+                            </li>
+
+                            @for (var i = paginaInicial; i <= paginaFinal; i++)
+                            {
+                                <li class="page-item @(i == Model.PaginaActual ? "active" : "")">
+                                    <a class="page-link"
+                                       asp-action="Index"
+                                       asp-route-esquemaId="@Model.EsquemaEvaluacionId"
+                                       asp-route-q="@Model.Busqueda"
+                                       asp-route-page="@i">@i</a>
+                                </li>
+                            }
+
+                            <li class="page-item @(Model.PaginaActual >= Model.TotalPaginas ? "disabled" : "")">
+                                <a class="page-link"
+                                   asp-action="Index"
+                                   asp-route-esquemaId="@Model.EsquemaEvaluacionId"
+                                   asp-route-q="@Model.Busqueda"
+                                   asp-route-page="@(Model.PaginaActual + 1)">›</a>
+                            </li>
+                        </ul>
+                    </nav>
+                }
+            </div>
+        }
+    }
+</div>
+
+<script>
+(function () {
+    var selector = document.getElementById('esquemaId');
+    if (!selector) return;
+
+    selector.addEventListener('change', function () {
+        selector.form.submit();
+    });
+})();
+</script>

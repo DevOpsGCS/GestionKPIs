@@ -1,0 +1,172 @@
+@model GestionKPIs.Web.Models.ViewModels.PerfilesEvaluacion.PerfilEvaluacionDetailsViewModel
+
+@using GestionKPIs.Web.Security
+@inject IPermissionService PermissionService
+
+@{
+    ViewData["Title"] = "Perfiles de evaluación";
+
+    var puedeConfigurar =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Perfil.Configurar);
+}
+
+<div class="app-page-header mb-4">
+
+    <div>
+        <span class="app-page-kicker">Evaluación</span>
+
+        <h1 class="app-page-title">
+            Detalle de perfil de evaluación
+        </h1>
+
+        <p class="app-page-subtitle mb-0">
+            Consulta la configuración general y la ponderación aplicada a cada componente.
+        </p>
+    </div>
+
+</div>
+
+<div class="app-card app-card-elevated mb-4">
+
+    <div class="row g-4">
+
+        <div class="col-md-3">
+            <div class="app-detail-label">Código</div>
+            <div class="app-detail-value">@Model.Codigo</div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="app-detail-label">Nombre</div>
+            <div class="app-detail-value">@Model.Nombre</div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="app-detail-label">Estado</div>
+            <span class="app-badge @(Model.Activo ? "app-badge-success" : "app-badge-secondary")">
+                @(Model.Activo ? "Activo" : "Inactivo")
+            </span>
+        </div>
+
+        <div class="col-md-4">
+            <div class="app-detail-label">Esquema</div>
+            <div class="app-detail-value">@Model.EsquemaNombre</div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="app-detail-label">Sujeto</div>
+            <div class="app-detail-value">@Model.TipoSujeto</div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="app-detail-label">Nivel organizacional</div>
+            <div class="app-detail-value">
+                @(string.IsNullOrWhiteSpace(Model.NivelNombre)
+                    ? "No aplica"
+                    : Model.NivelNombre)
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="app-detail-label">Descripción</div>
+            <div class="app-detail-value">
+                @(string.IsNullOrWhiteSpace(Model.Descripcion)
+                    ? "-"
+                    : Model.Descripcion)
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<div class="app-card app-card-elevated mb-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+
+        <h3 class="app-section-title mb-0">
+            Ponderación de componentes
+        </h3>
+
+        <span class="app-badge @(Model.PonderacionTotal == 100m ? "app-badge-success" : "app-badge-secondary")">
+            Total: @Model.PonderacionTotal.ToString("0.00")%
+        </span>
+
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="table app-table align-middle mb-0">
+
+            <thead>
+                <tr>
+                    <th>Orden</th>
+                    <th>Componente</th>
+                    <th class="text-end">Ponderación</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var componente in Model.Componentes)
+                {
+                    <tr>
+                        <td>@componente.Orden</td>
+                        <td>@componente.Nombre</td>
+                        <td class="text-end fw-semibold">
+                            @componente.PesoPct.ToString("0.00")%
+                        </td>
+                    </tr>
+                }
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<div class="app-card app-card-elevated">
+
+    <h3 class="app-section-title mb-3">Auditoría</h3>
+
+    <div class="row g-4">
+
+        <div class="col-md-6">
+            <div class="app-detail-label">Creado por</div>
+            <div class="app-detail-value">
+                @(string.IsNullOrWhiteSpace(Model.UsuarioCreacion)
+                    ? "-"
+                    : Model.UsuarioCreacion)
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="app-detail-label">Fecha creación</div>
+            <div class="app-detail-value">
+                @(Model.FechaCreacion
+                    .ToLocalTime()
+                    .ToString("dd/MM/yyyy HH:mm"))
+            </div>
+        </div>
+
+    </div>
+
+    <div class="d-flex justify-content-end gap-2 mt-4">
+
+        @if (puedeConfigurar && Model.Activo)
+        {
+            <a asp-action="Edit"
+               asp-route-id="@Model.PerfilEvaluacionId"
+               class="btn app-btn-primary">
+                Editar
+            </a>
+        }
+
+        <a asp-action="Index"
+           class="btn app-btn-outline">
+            Volver
+        </a>
+
+    </div>
+
+</div>

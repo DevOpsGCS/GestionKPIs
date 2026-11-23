@@ -1,0 +1,18 @@
+@model GestionKPIs.Web.Models.ViewModels.Empleados.EmpleadoFormViewModel
+@{ ViewData["Title"] = "Empleados"; }
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Organización</span>
+        <h1 class="app-page-title">Nuevo empleado</h1>
+        <p class="app-page-subtitle mb-0">Completa la información del empleado y asigna su nivel organizacional.</p>
+    </div>
+</div>
+
+<div class="app-card app-card-elevated">
+    <form asp-action="Create" method="post">
+        <partial name="_Form" model="Model" />
+    </form>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

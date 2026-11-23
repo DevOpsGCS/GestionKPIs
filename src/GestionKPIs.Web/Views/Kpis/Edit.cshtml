@@ -1,0 +1,34 @@
+@model GestionKPIs.Web.Models.ViewModels.Kpis.KpiFormViewModel
+
+@{
+    ViewData["Title"] = "KPI";
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Indicadores</span>
+
+        <h1 class="app-page-title">
+            Editar KPI
+        </h1>
+
+        <p class="app-page-subtitle mb-0">
+            Actualiza la definición general del indicador.
+        </p>
+    </div>
+</div>
+
+<div class="app-card app-card-elevated">
+    <form asp-action="Edit"
+          asp-route-id="@Model.KpiId"
+          method="post">
+
+        <partial name="_Form"
+                 model="Model" />
+
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

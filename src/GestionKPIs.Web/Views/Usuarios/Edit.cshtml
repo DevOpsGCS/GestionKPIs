@@ -1,0 +1,19 @@
+﻿@model GestionKPIs.Web.Models.ViewModels.Seguridad.UsuarioFormViewModel
+@{ ViewData["Title"] = "Editar usuario"; }
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Seguridad</span>
+        <h1 class="app-page-title">Editar usuario</h1>
+        <p class="app-page-subtitle mb-0">Actualiza el empleado vinculado, rol, identidad y alcance del usuario.</p>
+    </div>
+</div>
+
+<div class="app-card app-card-elevated">
+    <form asp-action="Edit" asp-route-id="@Model.UsuarioId" method="post">
+        @Html.AntiForgeryToken()
+        <partial name="_Form" model="Model" />
+    </form>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

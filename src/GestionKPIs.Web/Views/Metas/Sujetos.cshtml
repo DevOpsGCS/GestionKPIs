@@ -1,0 +1,409 @@
+@model GestionKPIs.Web.Models.ViewModels.Metas.MetaSujetosViewModel
+
+@{
+    ViewData["Title"] = "Sujetos para metas";
+
+    var paginaInicial =
+        Math.Max(1, Model.PaginaActual - 2);
+
+    var paginaFinal =
+        Math.Min(Model.TotalPaginas, Model.PaginaActual + 2);
+}
+
+<div class="app-page-header mb-4">
+
+    <div>
+        <span class="app-page-kicker">Metas</span>
+
+        <h1 class="app-page-title">
+            Metas por @Model.TipoSujeto
+        </h1>
+
+        <p class="app-page-subtitle mb-0">
+            @Model.PerfilCodigo - @Model.PerfilNombre
+        </p>
+
+        <div class="small text-muted mt-1">
+            @Model.EsquemaCodigo · Vigencia @Model.VigenciaTexto
+        </div>
+    </div>
+
+    <div>
+        <a asp-action="Index"
+           class="btn app-btn-outline">
+
+            <i class="bi bi-arrow-left me-1"></i>
+            Volver a perfiles
+
+        </a>
+    </div>
+
+</div>
+
+<partial name="_UiMessageModal" />
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-4">
+
+        <div class="app-card app-card-elevated h-100">
+
+            <div class="app-detail-label">
+                Configurados
+            </div>
+
+            <div class="app-detail-value fs-5">
+                @Model.TotalConfigurados de @Model.TotalRegistros
+            </div>
+
+            <div class="small text-muted mt-1">
+                Tienen todas sus metas de la vigencia configuradas.
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="col-md-4">
+
+        <div class="app-card app-card-elevated h-100">
+
+            <div class="app-detail-label">
+                Parciales
+            </div>
+
+            <div class="app-detail-value fs-5">
+                @Model.TotalParciales
+            </div>
+
+            <div class="small text-muted mt-1">
+                Tienen algunas metas configuradas, pero todavía faltan períodos.
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="col-md-4">
+
+        <div class="app-card app-card-elevated h-100">
+
+            <div class="app-detail-label">
+                Pendientes
+            </div>
+
+            <div class="app-detail-value fs-5">
+                @Model.TotalPendientes
+            </div>
+
+            <div class="small text-muted mt-1">
+                Todavía no tienen metas configuradas.
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<div class="app-card app-card-elevated">
+
+    <form id="filterForm"
+          method="get"
+          asp-action="Sujetos">
+
+        <input type="hidden"
+               name="perfilId"
+               value="@Model.PerfilEvaluacionId" />
+
+        <input id="page"
+               type="hidden"
+               name="page"
+               value="@Model.PaginaActual" />
+
+        <div class="row g-3 align-items-end mb-4">
+
+            <div class="col-lg-5">
+
+                <label for="q"
+                       class="form-label app-form-label">
+                    Buscar
+                </label>
+
+                <input id="q"
+                       name="q"
+                       value="@Model.Busqueda"
+                       class="form-control app-input"
+                       autocomplete="off"
+                       placeholder="Buscar por código o nombre..." />
+
+            </div>
+
+            <div class="col-lg-3">
+
+                <label for="estado"
+                       class="form-label app-form-label">
+                    Estado
+                </label>
+
+                <select id="estado"
+                        name="estado"
+                        class="form-select app-input">
+                    <option value="Todos"
+                            selected="@(Model.EstadoFiltro == "Todos")">
+                        Todos
+                    </option>
+                    <option value="Configurados"
+                            selected="@(Model.EstadoFiltro == "Configurados")">
+                        Configurados
+                    </option>
+                    <option value="Pendientes"
+                            selected="@(Model.EstadoFiltro == "Pendientes")">
+                        Pendientes
+                    </option>
+                </select>
+
+            </div>
+
+            <div class="col-lg-2">
+
+                <a asp-action="Sujetos"
+                   asp-route-perfilId="@Model.PerfilEvaluacionId"
+                   class="btn app-btn-outline w-100">
+                    Limpiar
+                </a>
+
+            </div>
+
+            <div class="col-lg-2 text-lg-end">
+
+                <div class="app-counter-text text-nowrap">
+                    @Model.TotalRegistros
+                </div>
+
+            </div>
+
+        </div>
+
+    </form>
+
+    <div class="table-responsive">
+
+        <table class="table app-table align-middle mb-0">
+
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>@Model.TipoSujeto</th>
+                    <th>Estado de metas</th>
+                    <th class="text-center">Avance</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="5"
+                            class="text-center py-5 text-muted">
+                            No se encontraron sujetos para este perfil.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model.Items)
+                    {
+                        <tr>
+
+                            <td class="fw-semibold">
+                                @item.Codigo
+                            </td>
+
+                            <td>
+                                @item.Nombre
+                            </td>
+
+                            <td>
+
+                                @if (item.EstadoMetas == "Configurado")
+                                {
+                                    <span class="app-badge app-badge-success">
+                                        <i class="bi bi-check-circle-fill me-1"></i>
+                                        Configurado
+                                    </span>
+                                }
+                                else if (item.EstadoMetas == "Parcial")
+                                {
+                                    <span class="badge rounded-pill text-bg-warning">
+                                        <i class="bi bi-exclamation-circle-fill me-1"></i>
+                                        Parcial
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="app-badge app-badge-secondary">
+                                        <i class="bi bi-circle me-1"></i>
+                                        Pendiente
+                                    </span>
+                                }
+
+                            </td>
+
+                            <td class="text-center">
+
+                                @if (item.MetasEsperadas > 0)
+                                {
+                                    <span class="fw-semibold">
+                                        @item.MetasConfiguradas de @item.MetasEsperadas
+                                    </span>
+
+                                    <div class="small text-muted">
+                                        metas
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">
+                                        0 de 0
+                                    </span>
+                                }
+
+                            </td>
+
+                            <td class="text-end">
+
+                                <a asp-action="Configure"
+                                   asp-route-perfilId="@Model.PerfilEvaluacionId"
+                                   asp-route-sujetoId="@item.SujetoId"
+                                   class="btn app-action-btn app-action-edit"
+                                   title="Configurar metas"
+                                   aria-label="Configurar metas">
+
+                                    <i class="bi bi-sliders"></i>
+
+                                </a>
+
+                            </td>
+
+                        </tr>
+                    }
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    @if (Model.TotalRegistros > 0)
+    {
+        <div class="app-pagination-bar">
+
+            <div class="app-pagination-info">
+                Mostrando @Model.RegistroInicial–@Model.RegistroFinal
+                de @Model.TotalRegistros
+            </div>
+
+            @if (Model.TotalPaginas > 1)
+            {
+                <nav aria-label="Paginación">
+
+                    <ul class="pagination pagination-sm app-pagination mb-0">
+
+                        <li class="page-item @(Model.PaginaActual <= 1 ? "disabled" : "")">
+
+                            <a class="page-link"
+                               asp-action="Sujetos"
+                               asp-route-perfilId="@Model.PerfilEvaluacionId"
+                               asp-route-q="@Model.Busqueda"
+                               asp-route-estado="@Model.EstadoFiltro"
+                               asp-route-page="@(Model.PaginaActual - 1)">
+                                ‹
+                            </a>
+
+                        </li>
+
+                        @for (var i = paginaInicial;
+                            i <= paginaFinal;
+                            i++)
+                        {
+                            <li class="page-item @(i == Model.PaginaActual ? "active" : "")">
+
+                                <a class="page-link"
+                                   asp-action="Sujetos"
+                                   asp-route-perfilId="@Model.PerfilEvaluacionId"
+                                   asp-route-q="@Model.Busqueda"
+                                   asp-route-estado="@Model.EstadoFiltro"
+                                   asp-route-page="@i">
+                                    @i
+                                </a>
+
+                            </li>
+                        }
+
+                        <li class="page-item @(Model.PaginaActual >= Model.TotalPaginas ? "disabled" : "")">
+
+                            <a class="page-link"
+                               asp-action="Sujetos"
+                               asp-route-perfilId="@Model.PerfilEvaluacionId"
+                               asp-route-q="@Model.Busqueda"
+                               asp-route-estado="@Model.EstadoFiltro"
+                               asp-route-page="@(Model.PaginaActual + 1)">
+                                ›
+                            </a>
+
+                        </li>
+
+                    </ul>
+
+                </nav>
+            }
+
+        </div>
+    }
+
+</div>
+
+@section Scripts {
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const form =
+                document.getElementById("filterForm");
+
+            const q =
+                document.getElementById("q");
+
+            const page =
+                document.getElementById("page");
+
+            const estado =
+                document.getElementById("estado");
+
+            let timer;
+
+            function submitNow() {
+                page.value = "1";
+                form.submit();
+            }
+
+            q.addEventListener("input", function () {
+                clearTimeout(timer);
+                timer = setTimeout(
+                    submitNow,
+                    450
+                );
+            });
+
+            estado.addEventListener(
+                "change",
+                submitNow);
+
+        });
+    </script>
+
+}

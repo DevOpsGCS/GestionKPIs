@@ -1,21 +1,39 @@
 @model GestionKPIs.Web.Models.ViewModels.Gerencias.GerenciaFormViewModel
 
 @{
-    ViewData["Title"] = "Nueva gerencia";
+    ViewData["Title"] = "Direcciones";
 }
 
 <div class="app-page-header mb-4">
+
     <div>
-        <span class="app-page-kicker">Organización</span>
-        <h1 class="app-page-title">Nueva gerencia</h1>
-        <p class="app-page-subtitle mb-0">Completa la información para registrar una nueva gerencia.</p>
+
+        <span class="app-page-kicker">
+            Organización
+        </span>
+
+        <h1 class="app-page-title">
+            Nueva dirección
+        </h1>
+
+        <p class="app-page-subtitle mb-0">
+            Completa la información para registrar una nueva dirección.
+        </p>
+
     </div>
+
 </div>
 
 <div class="app-card app-card-elevated">
-    <form asp-action="Create" method="post">
-        <partial name="_Form" model="Model" />
+
+    <form asp-action="Create"
+          method="post">
+
+        <partial name="_Form"
+                 model="Model" />
+
     </form>
+
 </div>
 
 @section Scripts {

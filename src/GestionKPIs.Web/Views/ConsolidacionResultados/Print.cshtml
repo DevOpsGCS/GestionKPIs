@@ -1,0 +1,241 @@
+@model GestionKPIs.Web.Models.ViewModels.ConsolidacionResultados.ConsolidacionResultadoDetalleViewModel
+
+@{
+    Layout = null;
+    var fechaImpresion = ViewData["FechaImpresion"] as DateTimeOffset? ?? DateTimeOffset.Now;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Resultado de evaluación - @Model.SujetoNombre</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: #f3f5f8;
+            color: #16243a;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 12px;
+        }
+        .toolbar {
+            width: 210mm;
+            margin: 14px auto 0;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+        .toolbar button, .toolbar a {
+            border: 1px solid #173b64;
+            border-radius: 6px;
+            padding: 8px 14px;
+            text-decoration: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        .toolbar button { background: #173b64; color: white; }
+        .toolbar a { background: white; color: #173b64; }
+        .sheet {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 10px auto 20px;
+            padding: 14mm 14mm 12mm;
+            background: white;
+            box-shadow: 0 2px 16px rgba(0,0,0,.10);
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid #173b64;
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+        .header img { width: 78px; height: auto; }
+        .header-title { text-align: right; }
+        .header-title h1 { margin: 0; font-size: 20px; }
+        .header-title div { margin-top: 3px; color: #5d6a7d; }
+        .meta-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            border: 1px solid #cfd7e3;
+            margin-bottom: 14px;
+        }
+        .meta-item { padding: 8px 10px; border-bottom: 1px solid #e3e8ef; }
+        .meta-item:nth-child(odd) { border-right: 1px solid #e3e8ef; }
+        .meta-label { font-size: 10px; text-transform: uppercase; color: #66758b; font-weight: 700; }
+        .meta-value { margin-top: 3px; font-weight: 700; }
+        .final-score {
+            display: grid;
+            grid-template-columns: 1fr 180px;
+            align-items: center;
+            border: 2px solid #173b64;
+            margin: 14px 0 16px;
+        }
+        .final-score .label { padding: 12px; font-size: 15px; font-weight: 700; }
+        .final-score .value {
+            border-left: 2px solid #173b64;
+            padding: 12px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: 800;
+        }
+        h2 { font-size: 14px; margin: 16px 0 7px; color: #173b64; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+        th, td { border: 1px solid #cfd7e3; padding: 6px 7px; vertical-align: top; }
+        th { background: #eef2f7; text-align: left; font-size: 10px; text-transform: uppercase; }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .signatures {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 42px;
+            margin-top: 42px;
+            page-break-inside: avoid;
+        }
+        .signature { text-align: center; padding-top: 38px; }
+        .signature-line { border-top: 1px solid #26384e; padding-top: 7px; font-weight: 700; }
+        .signature-sub { margin-top: 3px; color: #66758b; font-size: 10px; }
+        .footer {
+            margin-top: 28px;
+            padding-top: 8px;
+            border-top: 1px solid #d9e0e8;
+            font-size: 9px;
+            color: #768397;
+            display: flex;
+            justify-content: space-between;
+        }
+        .muted { color: #66758b; }
+        @@media print {
+            @@page { size: A4; margin: 10mm; }
+            body { background: white; }
+            .toolbar { display: none !important; }
+            .sheet {
+                width: auto;
+                min-height: auto;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+            }
+            tr, .final-score, .meta-grid, .signatures { page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <a href="javascript:window.close()">Cerrar</a>
+        <button type="button" onclick="window.print()">Imprimir</button>
+    </div>
+
+    <main class="sheet">
+        <div class="header">
+            <img src="~/images/logo-gcs.png" alt="GCS" />
+            <div class="header-title">
+                <h1>Resultado de evaluación</h1>
+                <div>Sistema de Gestión de KPI</div>
+            </div>
+        </div>
+
+        <div class="meta-grid">
+            <div class="meta-item">
+                <div class="meta-label">Empleado</div>
+                <div class="meta-value">@Model.SujetoCodigo - @Model.SujetoNombre</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-label">Perfil de evaluación</div>
+                <div class="meta-value">@Model.PerfilCodigo - @Model.PerfilNombre</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-label">Período</div>
+                <div class="meta-value">@Model.PeriodoNombre (@Model.Periodicidad)</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-label">Estado</div>
+                <div class="meta-value">@Model.EstadoConsolidacion</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-label">KPI aprobados</div>
+                <div class="meta-value">@Model.KpisAprobados / @Model.TotalKpis</div>
+            </div>
+            <div class="meta-item">
+                <div class="meta-label">Peso total de componentes</div>
+                <div class="meta-value">@Model.PesoComponentesTotal.ToString("N2")%</div>
+            </div>
+        </div>
+
+        <div class="final-score">
+            <div class="label">Resultado final de la evaluación</div>
+            <div class="value">@(Model.NotaFinal.HasValue ? $"{Model.NotaFinal.Value:N2}%" : "-")</div>
+        </div>
+
+        <h2>Resumen por componente</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Componente</th>
+                    <th class="text-center">Peso</th>
+                    <th class="text-center">KPI aprobados</th>
+                    <th class="text-right">Resultado</th>
+                    <th class="text-right">Aporte final</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var componente in Model.Componentes)
+                {
+                    <tr>
+                        <td>@componente.ComponenteCodigo - @componente.ComponenteNombre</td>
+                        <td class="text-center">@componente.PesoPct.ToString("N2")%</td>
+                        <td class="text-center">@componente.KpisAprobados / @componente.TotalKpis</td>
+                        <td class="text-right">@(componente.ResultadoComponente.HasValue ? $"{componente.ResultadoComponente.Value:N2}%" : "-")</td>
+                        <td class="text-right">@(componente.AporteNotaFinal.HasValue ? componente.AporteNotaFinal.Value.ToString("N2") : "-")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <h2>Detalle de KPI evaluados</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width:22%">Componente</th>
+                    <th>KPI</th>
+                    <th class="text-right" style="width:14%">Cumplimiento</th>
+                    <th class="text-right" style="width:12%">Peso</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var componente in Model.Componentes)
+                {
+                    foreach (var kpi in componente.Kpis)
+                    {
+                        <tr>
+                            <td>@componente.ComponenteNombre</td>
+                            <td>@kpi.KpiCodigo - @kpi.KpiNombre</td>
+                            <td class="text-right">@(kpi.Cumplimiento.HasValue ? $"{kpi.Cumplimiento.Value:N2}%" : "-")</td>
+                            <td class="text-right">@(kpi.PesoAplicado.HasValue ? $"{kpi.PesoAplicado.Value:N2}%" : "-")</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+
+        <div class="signatures">
+            <div class="signature">
+                <div class="signature-line">Firma del empleado evaluado</div>
+                <div class="signature-sub">@Model.SujetoNombre</div>
+            </div>
+            <div class="signature">
+                <div class="signature-line">Firma del jefe inmediato</div>
+                <div class="signature-sub">Nombre, firma y fecha</div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <span>Documento de respaldo físico de la evaluación de desempeño.</span>
+            <span>Generado: @fechaImpresion.ToString("dd/MM/yyyy HH:mm")</span>
+        </div>
+    </main>
+</body>
+</html>

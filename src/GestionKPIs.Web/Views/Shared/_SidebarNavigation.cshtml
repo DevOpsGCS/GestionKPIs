@@ -2,37 +2,1086 @@
 @inject IPermissionService PermissionService
 
 @{
-    var path = Context.Request.Path.Value?.ToLowerInvariant() ?? string.Empty;
-    var puedeVerInicio = await PermissionService.HasPermissionAsync(PermissionCodes.Dashboard.Ver);
-    var puedeVerGerencias = await PermissionService.HasPermissionAsync(PermissionCodes.Gerencia.Listar);
+    var path =
+        Context.Request.Path.Value?.ToLowerInvariant()
+        ?? string.Empty;
+
+    var puedeVerInicio =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Dashboard.Ver);
+
+    var puedeVerDirecciones =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Gerencia.Listar);
+
+    var puedeVerAreas =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Area.Listar);
+
+    var puedeVerEmpleados =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Empleado.Listar);
+
+    var puedeVerNiveles =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.NivelOrganizacional.Listar);
+
+    var puedeVerComponentes =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Componente.Listar);
+
+    var puedeVerEsquemas =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Esquema.Listar);
+
+    var puedeVerPerfiles =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Perfil.Listar);
+
+    var puedeVerKpis =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Kpi.Listar);
+
+    var puedeVerPerspectivas =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Perspectiva.Listar);
+
+    var puedeVerObjetivosEstrategicos =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.ObjetivoEstrategico.Listar);
+
+    var puedeConfigurarKpisSujetos =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Kpi.ConfigurarSujetos);
+
+    var puedeVerMetodos =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Metodo.Listar);
+
+    var puedeVerMetas =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Meta.Listar);
+
+    var puedeVerResultados =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Resultado.Listar);
+
+    var puedeVerPeriodos =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Periodo.Listar);
+
+    var puedeVerCatalogos =
+        puedeVerDirecciones ||
+        puedeVerAreas ||
+        puedeVerEmpleados ||
+        puedeVerNiveles ||
+        puedeVerComponentes ||
+        puedeVerPerspectivas ||
+        puedeVerObjetivosEstrategicos ||
+        puedeVerKpis;
+
+    var puedeVerEvaluacion =
+        puedeVerEsquemas ||
+        puedeVerPeriodos ||
+        puedeVerPerfiles ||
+        puedeConfigurarKpisSujetos ||
+        puedeVerMetodos ||
+        puedeVerMetas;
+
+    var puedeVerRoles =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Rol.Listar);
+
+    var puedeVerUsuarios =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Usuario.Listar);
+
+    var puedeVerSeguridad =
+        puedeVerRoles || puedeVerUsuarios;
+
+    var catalogosActivo =
+        path.StartsWith("/gerencias") ||
+        path.StartsWith("/areas") ||
+        path.StartsWith("/empleados") ||
+        path.StartsWith("/nivelesorganizacionales") ||
+        path.StartsWith("/componentesevaluacion") ||
+        path.StartsWith("/perspectivas") ||
+        path.StartsWith("/objetivosestrategicos") ||
+        (path.StartsWith("/kpis") && !path.StartsWith("/kpisujetos"));
+
+    var evaluacionActivo =
+        path.StartsWith("/esquemasevaluacion") ||
+        path.StartsWith("/periodos") ||
+        path.StartsWith("/perfilesevaluacion") ||
+        path.StartsWith("/perfilkpis") ||
+        path.StartsWith("/kpisujetos") ||
+        path.StartsWith("/kpiareas") ||
+        path.StartsWith("/kpimetodos") ||
+        path.StartsWith("/metas") ||
+        path.StartsWith("/metaareas");
+
+    var seguridadActivo =
+        path.StartsWith("/roles") ||
+        path.StartsWith("/usuarios");
+
+    var resultadosActivo =
+        path.StartsWith("/resultados") ||
+        path.StartsWith("/resultadoareas") ||
+        path.StartsWith("/revisionresultados") ||
+        path.StartsWith("/consolidacionresultados") ||
+        path.StartsWith("/consolidacionareas");
 }
 
+<style>
+    .app-sidebar-nav .app-nav-group {
+        margin: 2px 0;
+    }
+
+    .app-sidebar-nav .app-nav-group > summary {
+        list-style: none;
+    }
+
+    .app-sidebar-nav .app-nav-group > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .app-sidebar-nav .app-nav-group-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        width: 100%;
+        padding: 12px 12px;
+        border-radius: 10px;
+        color: #ffffff;
+        font-weight: 700;
+        cursor: pointer;
+        user-select: none;
+        transition: background-color .18s ease, color .18s ease;
+    }
+
+    .app-sidebar-nav .app-nav-group-toggle:hover {
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    .app-sidebar-nav .app-nav-group-toggle:active {
+        background: rgba(255, 255, 255, 0.14);
+    }
+
+    .app-sidebar-nav .app-nav-group-chevron {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        font-size: 15px;
+        line-height: 1;
+        transform: rotate(0deg);
+        transition: transform .18s ease;
+    }
+
+    .app-sidebar-nav .app-nav-group[open] > .app-nav-group-toggle .app-nav-group-chevron {
+        transform: rotate(180deg);
+    }
+
+    .app-sidebar-nav .app-nav-submenu {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 4px 0 8px 12px;
+    }
+
+    .app-sidebar-nav .app-nav-link.app-nav-sublink {
+        position: relative;
+        min-height: 38px;
+        padding: 9px 12px 9px 20px;
+        border-radius: 8px;
+        font-size: 0.93rem;
+        font-weight: 500;
+    }
+
+    .app-sidebar-nav .app-nav-link.app-nav-sublink::before {
+        content: "";
+        position: absolute;
+        left: 7px;
+        top: 50%;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.45);
+        transform: translateY(-50%);
+    }
+
+    .app-sidebar-nav .app-nav-link.app-nav-sublink.active::before {
+        background: #ffffff;
+    }
+
+    .app-sidebar-nav .app-nav-disabled {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 4px;
+        padding: 12px;
+        border-radius: 10px;
+        color: rgba(255, 255, 255, 0.62);
+        font-weight: 700;
+        cursor: not-allowed;
+    }
+
+    .app-sidebar-nav .app-nav-coming-soon {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 7px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 999px;
+        font-size: 0.67rem;
+        font-weight: 700;
+        letter-spacing: .02em;
+        color: rgba(255, 255, 255, 0.72);
+        white-space: nowrap;
+    }
+
+
+    /* =========================================================
+       ESTÁNDAR GLOBAL DE BOTONES DE ACCIÓN
+       Fondo suave por defecto + color sólido al pasar el cursor.
+       ========================================================= */
+    .app-action-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        min-width: 38px;
+        height: 38px;
+        min-height: 38px;
+        padding: 0 !important;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+        box-shadow: none !important;
+        text-decoration: none;
+        vertical-align: middle;
+    }
+
+    .app-action-btn i {
+        font-size: 1rem;
+        line-height: 1;
+        margin: 0 !important;
+    }
+
+    .app-action-btn:hover,
+    .app-action-btn:focus {
+        transform: translateY(-1px);
+        box-shadow: none !important;
+    }
+
+    /* Ver / consultar: azul */
+    .app-action-btn.app-action-view,
+    .app-action-btn.app-action-detail {
+        background: #edf4ff !important;
+        border-color: #c9dcff !important;
+        color: #2563eb !important;
+    }
+
+    .app-action-btn.app-action-view:hover,
+    .app-action-btn.app-action-view:focus,
+    .app-action-btn.app-action-detail:hover,
+    .app-action-btn.app-action-detail:focus {
+        background: #2563eb !important;
+        border-color: #2563eb !important;
+        color: #ffffff !important;
+    }
+
+    /* Editar: amarillo */
+    .app-action-btn.app-action-edit {
+        background: #fff7d6 !important;
+        border-color: #ffe28a !important;
+        color: #b77900 !important;
+    }
+
+    .app-action-btn.app-action-edit:hover,
+    .app-action-btn.app-action-edit:focus {
+        background: #f4b400 !important;
+        border-color: #f4b400 !important;
+        color: #172033 !important;
+    }
+
+    /* Inactivar / eliminar: rojo */
+    .app-action-btn.app-action-deactivate,
+    .app-action-btn.app-action-delete {
+        background: #fff0f2 !important;
+        border-color: #fecdd3 !important;
+        color: #dc3545 !important;
+    }
+
+    .app-action-btn.app-action-deactivate:hover,
+    .app-action-btn.app-action-deactivate:focus,
+    .app-action-btn.app-action-delete:hover,
+    .app-action-btn.app-action-delete:focus {
+        background: #dc3545 !important;
+        border-color: #dc3545 !important;
+        color: #ffffff !important;
+    }
+
+    /* Activar: verde */
+    .app-action-btn.app-action-activate {
+        background: #eaf8ef !important;
+        border-color: #bfe8cd !important;
+        color: #198754 !important;
+    }
+
+    .app-action-btn.app-action-activate:hover,
+    .app-action-btn.app-action-activate:focus {
+        background: #198754 !important;
+        border-color: #198754 !important;
+        color: #ffffff !important;
+    }
+
+    /* Configurar: engrane verde */
+    .app-action-btn.app-action-configure {
+        background: #eaf8f1 !important;
+        border-color: #bde8d0 !important;
+        color: #198754 !important;
+    }
+
+    .app-action-btn.app-action-configure:hover,
+    .app-action-btn.app-action-configure:focus {
+        background: #198754 !important;
+        border-color: #198754 !important;
+        color: #ffffff !important;
+    }
+
+    /* Acción común por perfil: naranja */
+    .app-action-btn.app-action-common {
+        background: #fff3e6 !important;
+        border-color: #ffd3a6 !important;
+        color: #d97706 !important;
+    }
+
+    .app-action-btn.app-action-common:hover,
+    .app-action-btn.app-action-common:focus {
+        background: #d97706 !important;
+        border-color: #d97706 !important;
+        color: #ffffff !important;
+    }
+
+    /* Captura por sujeto: conserva identidad diferenciada */
+    .app-action-btn.app-action-subjects {
+        background: #eef2ff !important;
+        border-color: #d8defd !important;
+        color: #4338ca !important;
+    }
+
+    .app-action-btn.app-action-subjects:hover,
+    .app-action-btn.app-action-subjects:focus {
+        background: #4338ca !important;
+        border-color: #4338ca !important;
+        color: #ffffff !important;
+    }
+
+    /* Evidencia: ámbar */
+    .app-action-btn.app-action-evidence {
+        background: #fff7e6 !important;
+        border-color: #ffe1a8 !important;
+        color: #b7791f !important;
+    }
+
+    .app-action-btn.app-action-evidence:hover,
+    .app-action-btn.app-action-evidence:focus {
+        background: #b7791f !important;
+        border-color: #b7791f !important;
+        color: #ffffff !important;
+    }
+
+    /* Aprobar: verde */
+    .app-action-btn.app-action-approve {
+        background: #e8fff2 !important;
+        border-color: #bdeed0 !important;
+        color: #15803d !important;
+    }
+
+    .app-action-btn.app-action-approve:hover,
+    .app-action-btn.app-action-approve:focus {
+        background: #15803d !important;
+        border-color: #15803d !important;
+        color: #ffffff !important;
+    }
+
+    /* Devolver / revertir: rojo */
+    .app-action-btn.app-action-return {
+        background: #fff1f2 !important;
+        border-color: #fecdd3 !important;
+        color: #be123c !important;
+    }
+
+    .app-action-btn.app-action-return:hover,
+    .app-action-btn.app-action-return:focus {
+        background: #be123c !important;
+        border-color: #be123c !important;
+        color: #ffffff !important;
+    }
+
+</style>
+
 <aside class="app-sidebar">
+
     <div class="app-sidebar-brand">
-        <img src="~/images/logo-gcs.png" alt="GCS" class="app-sidebar-logo" />
+
+        <img src="~/images/logo-gcs.png"
+             alt="GCS"
+             class="app-sidebar-logo" />
+
         <div>
-            <div class="app-sidebar-title">Gestión KPI</div>
-            <div class="app-sidebar-subtitle">Global Customs Solutions</div>
+
+            <div class="app-sidebar-title">
+                Gestión KPI
+            </div>
+
+            <div class="app-sidebar-subtitle">
+                Global Customs Solutions
+            </div>
+
         </div>
+
     </div>
 
     <nav class="app-sidebar-nav">
+
         @if (puedeVerInicio)
         {
             <a asp-controller="Home"
                asp-action="Index"
                class="app-nav-link @(path == "/" || path.StartsWith("/home") ? "active" : string.Empty)">
-                <span>Inicio</span>
+                <span class="d-inline-flex align-items-center gap-2"><i class="bi bi-house-door" aria-hidden="true"></i><span>Inicio</span></span>
             </a>
         }
 
-        @if (puedeVerGerencias)
+        @if (puedeVerCatalogos)
         {
-            <a asp-controller="Gerencias"
-               asp-action="Index"
-               class="app-nav-link @(path.StartsWith("/gerencias") ? "active" : string.Empty)">
-                <span>Gerencias</span>
-            </a>
+            <details class="app-nav-group" open="@catalogosActivo">
+                <summary class="app-nav-group-toggle">
+                    <span class="d-inline-flex align-items-center gap-2"><i class="bi bi-grid" aria-hidden="true"></i><span>Catálogos</span></span>
+                    <span class="app-nav-group-chevron" aria-hidden="true">⌄</span>
+                </summary>
+
+                <div class="app-nav-submenu">
+                    @if (puedeVerDirecciones)
+                    {
+                        <a asp-controller="Gerencias"
+                           asp-action="Index"
+                           class="app-nav-link app-nav-sublink @(path.StartsWith("/gerencias") ? "active" : string.Empty)">
+                            <span>Direcciones</span>
+                        </a>
+                    }
+
+                    @if (puedeVerAreas)
+                    {
+                        <a asp-controller="Areas"
+                           asp-action="Index"
+                           class="app-nav-link app-nav-sublink @(path.StartsWith("/areas") ? "active" : string.Empty)">
+                            <span>Áreas</span>
+                        </a>
+                    }
+
+                    @if (puedeVerEmpleados)
+                    {
+                        <a asp-controller="Empleados"
+                           asp-action="Index"
+                           class="app-nav-link app-nav-sublink @(path.StartsWith("/empleados") ? "active" : string.Empty)">
+                            <span>Empleados</span>
+                        </a>
+                    }
+
+                    @if (puedeVerNiveles)
+                    {
+                        <a asp-controller="NivelesOrganizacionales"
+                           asp-action="Index"
+                           class="app-nav-link app-nav-sublink @(path.StartsWith("/nivelesorganizacionales") ? "active" : string.Empty)">
+                            <span>Niveles organizacionales</span>
+                        </a>
+                    }
+
+                    @if (puedeVerComponentes)
+                    {
+                        <a asp-controller="ComponentesEvaluacion"
+                           asp-action="Index"
+                           class="app-nav-link app-nav-sublink @(path.StartsWith("/componentesevaluacion") ? "active" : string.Empty)">
+                            <span>Componentes de evaluación</span>
+                        </a>
+                    }
+
+                    @if (puedeVerPerspectivas)
+                    {
+                        <a asp-controller="Perspectivas"
+                           asp-action="Index"
+                           class="app-nav-link app-nav-sublink @(path.StartsWith("/perspectivas") ? "active" : string.Empty)">
+                            <span>Perspectivas</span>
+                        </a>
+                    }
+
+                    @if (puedeVerObjetivosEstrategicos)
+                    {
+                        <a asp-controller="ObjetivosEstrategicos"
+                           asp-action="Index"
+                           class="app-nav-link app-nav-sublink @(path.StartsWith("/objetivosestrategicos") ? "active" : string.Empty)">
+                            <span>Objetivos Estratégicos</span>
+                        </a>
+                    }
+
+                    @if (puedeVerKpis)
+                    {
+                        <a asp-controller="Kpis"
+                           asp-action="Index"
+                           class="app-nav-link app-nav-sublink @(path.StartsWith("/kpis") && !path.StartsWith("/kpisujetos") ? "active" : string.Empty)">
+                            <span>KPI generales</span>
+                        </a>
+                    }
+                </div>
+            </details>
         }
+
+        @if (puedeVerEvaluacion)
+        {
+            <details class="app-nav-group" open="@evaluacionActivo">
+                <summary class="app-nav-group-toggle">
+                    <span class="d-inline-flex align-items-center gap-2"><i class="bi bi-clipboard-check" aria-hidden="true"></i><span>Evaluación</span></span>
+                    <span class="app-nav-group-chevron" aria-hidden="true">⌄</span>
+                </summary>
+
+                <div class="app-nav-submenu">
+                    @if (puedeVerEsquemas)
+                    {
+                        <a asp-controller="EsquemasEvaluacion"
+                           asp-action="Index"
+                           class="app-nav-link app-nav-sublink @(path.StartsWith("/esquemasevaluacion") ? "active" : string.Empty)">
+                            <span>Esquemas de evaluación</span>
+                        </a>
+                    }
+
+                    @if (puedeVerPeriodos)
+                    {
+                        <a asp-controller="Periodos"
+                           asp-action="Index"
+                           class="app-nav-link app-nav-sublink @(path.StartsWith("/periodos") ? "active" : string.Empty)">
+                            <span>Períodos de evaluación</span>
+                        </a>
+                    }
+
+                    @if (puedeVerPerfiles)
+                    {
+                        <a asp-controller="PerfilesEvaluacion"
+                           asp-action="Index"
+                           class="app-nav-link app-nav-sublink @(path.StartsWith("/perfilesevaluacion") ? "active" : string.Empty)">
+                            <span>Perfiles de evaluación</span>
+                        </a>
+                    }
+
+                    @if (puedeConfigurarKpisSujetos)
+                    {
+                        <a asp-controller="KpiSujetos"
+                           asp-action="Perfiles"
+                           class="app-nav-link app-nav-sublink @(path.StartsWith("/kpisujetos") || path.StartsWith("/perfilkpis") || path.StartsWith("/kpiareas") ? "active" : string.Empty)">
+                            <span>Asignación de KPI</span>
+                        </a>
+                    }
+
+                    @if (puedeVerMetodos)
+                    {
+                        <a asp-controller="KpiMetodos"
+                           asp-action="Index"
+                           class="app-nav-link app-nav-sublink @(path.StartsWith("/kpimetodos") ? "active" : string.Empty)">
+                            <span>Métodos de medición</span>
+                        </a>
+                    }
+
+                    @if (puedeVerMetas)
+                    {
+                        <a asp-controller="Metas"
+                           asp-action="Index"
+                           class="app-nav-link app-nav-sublink @((path.StartsWith("/metas") || path.StartsWith("/metaareas")) ? "active" : string.Empty)">
+                            <span>Metas por KPI</span>
+                        </a>
+                    }
+                </div>
+            </details>
+        }
+
+        @if (puedeVerResultados)
+        {
+        <details class="app-nav-group" open="@resultadosActivo">
+            <summary class="app-nav-group-toggle">
+                <span class="d-inline-flex align-items-center gap-2"><i class="bi bi-bar-chart-line" aria-hidden="true"></i><span>Resultados</span></span>
+                <span class="app-nav-group-chevron" aria-hidden="true">⌄</span>
+            </summary>
+
+            <div class="app-nav-submenu">
+                <a asp-controller="Resultados"
+                   asp-action="Index"
+                   class="app-nav-link app-nav-sublink @((path.StartsWith("/resultados") || path.StartsWith("/resultadoareas")) ? "active" : string.Empty)">
+                    <span>Captura de resultados</span>
+                </a>
+
+                <a asp-controller="RevisionResultados"
+                   asp-action="Index"
+                   class="app-nav-link app-nav-sublink @(path.StartsWith("/revisionresultados") ? "active" : string.Empty)">
+                    <span>Revisión de resultados</span>
+                </a>
+
+                <a asp-controller="ConsolidacionResultados"
+                   asp-action="Index"
+                   class="app-nav-link app-nav-sublink @((path.StartsWith("/consolidacionresultados") || path.StartsWith("/consolidacionareas")) ? "active" : string.Empty)">
+                    <span>Consolidación de resultados</span>
+                </a>
+            </div>
+        </details>
+
+        }
+
+        @if (puedeVerSeguridad)
+        {
+            <details class="app-nav-group" @(seguridadActivo ? "open" : null)>
+                <summary class="app-nav-group-toggle @(seguridadActivo ? "active" : string.Empty)">
+                    <span class="d-inline-flex align-items-center gap-2"><i class="bi bi-shield-lock" aria-hidden="true"></i><span>Seguridad</span></span>
+                    <span class="app-nav-group-chevron" aria-hidden="true">⌄</span>
+                </summary>
+                <div class="app-nav-submenu">
+                    @if (puedeVerRoles)
+                    {
+                        <a asp-controller="Roles" asp-action="Index" class="app-nav-link app-nav-sublink @(path.StartsWith("/roles") ? "active" : string.Empty)">
+                            <span>Roles y permisos</span>
+                        </a>
+                    }
+                    @if (puedeVerUsuarios)
+                    {
+                        <a asp-controller="Usuarios" asp-action="Index" class="app-nav-link app-nav-sublink @(path.StartsWith("/usuarios") ? "active" : string.Empty)">
+                            <span>Usuarios</span>
+                        </a>
+                    }
+                </div>
+            </details>
+        }
+
     </nav>
+
 </aside>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const currentPath = (window.location.pathname || "").toLocaleLowerCase("es");
+
+        // KPI comunes se administra desde Asignación de KPI, no desde Perfiles.
+        // Se retira el acceso antiguo si alguna versión previa de la vista aún lo contiene.
+        if (currentPath.startsWith("/perfilesevaluacion")) {
+            document.querySelectorAll('a[href*="/PerfilKpis"], a[href*="/perfilkpis"]').forEach(link => {
+                const title = (link.getAttribute("title") || link.getAttribute("aria-label") || link.textContent || "").toLocaleLowerCase("es");
+                if (title.includes("comun") || title.includes("kpi")) {
+                    link.remove();
+                }
+            });
+        }
+
+        const normalize = value => (value || "")
+            .toLocaleLowerCase("es")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
+
+        const actionCandidates = document.querySelectorAll(
+            ".app-table td:last-child a, .app-table td:last-child button, " +
+            ".app-table .app-action-btn, td .app-action-btn"
+        );
+
+        actionCandidates.forEach(button => {
+            const raw = [
+                button.getAttribute("title"),
+                button.getAttribute("aria-label"),
+                button.textContent
+            ].filter(Boolean).join(" ");
+
+            const label = normalize(raw);
+            const icon = button.querySelector("i");
+
+            // Toda acción iconográfica adopta el tamaño/forma estándar.
+            // Los botones puramente textuales de formularios no se tocan.
+            const looksLikeAction = button.classList.contains("app-action-btn") ||
+                label.includes("editar") ||
+                label.includes("inactivar") ||
+                label.includes("desactivar") ||
+                label.includes("eliminar") ||
+                label.includes("activar") ||
+                label.includes("configurar") ||
+                label.includes("capturar resultados") ||
+                label.includes("comun") ||
+                label.includes("ver") ||
+                label.includes("revisar");
+
+            if (!looksLikeAction) return;
+
+            button.classList.add("app-action-btn");
+            button.classList.remove(
+                "btn-warning", "btn-danger", "btn-success", "btn-primary",
+                "app-btn-primary", "btn-sm"
+            );
+
+            // Acciones comunes por perfil: mismo icono y naranja suave.
+            if (label.includes("comun")) {
+                button.classList.remove(
+                    "app-action-edit", "app-action-configure", "app-action-subjects"
+                );
+                button.classList.add("app-action-common");
+                button.innerHTML = '<i class="bi bi-people-fill"></i>';
+                return;
+            }
+
+            // Configurar: siempre engrane verde suave.
+            if (label.includes("configurar") || label.includes("capturar resultados")) {
+                button.classList.remove(
+                    "app-action-edit", "app-action-subjects", "app-action-common"
+                );
+                button.classList.add("app-action-configure");
+                button.innerHTML = '<i class="bi bi-gear-fill"></i>';
+                return;
+            }
+
+            if (label.includes("editar")) {
+                button.classList.add("app-action-edit");
+                if (icon) icon.className = "bi bi-pencil-square";
+                return;
+            }
+
+            if (label.includes("inactivar") || label.includes("desactivar") || label.includes("eliminar")) {
+                button.classList.add("app-action-deactivate");
+                return;
+            }
+
+            if (label.includes("activar") && !label.includes("inactivar")) {
+                button.classList.add("app-action-activate");
+                return;
+            }
+
+            // Homogeneiza botones de consulta que ya usan ojo / revisión.
+            if (label.includes("ver") || label.includes("revisar")) {
+                button.classList.add("app-action-view");
+            }
+        });
+    });
+</script>
+
+
+<!-- ============================================================
+     MODAL GLOBAL: CONFIRMACIÓN DE CIERRE DE PERÍODO
+     Se activa automáticamente sobre forms POST /Periodos/Cerrar.
+     ============================================================ -->
+<div class="modal fade"
+     id="periodoCierreResumenModal"
+     tabindex="-1"
+     aria-labelledby="periodoCierreResumenModalLabel"
+     aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header border-bottom px-4 py-3">
+                <div>
+                    <h5 class="modal-title fw-semibold mb-1 d-flex align-items-center gap-2"
+                        id="periodoCierreResumenModalLabel">
+                        <i class="bi bi-lock-fill text-secondary"></i>
+                        Cerrar período
+                    </h5>
+                    <div id="periodoCierreNombre"
+                         class="small text-muted">
+                        Cargando información...
+                    </div>
+                </div>
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Cerrar"></button>
+            </div>
+
+            <div class="modal-body px-4 py-4">
+                <div id="periodoCierreCarga"
+                     class="text-center text-muted py-4">
+                    <div class="spinner-border spinner-border-sm me-2"
+                         role="status"></div>
+                    Consultando estado del período...
+                </div>
+
+                <div id="periodoCierreContenido" class="d-none">
+                    <div class="border rounded-3 overflow-hidden mb-4">
+                        <div class="px-3 py-2 bg-light border-bottom">
+                            <span class="small fw-semibold text-uppercase text-muted">Resumen de evaluaciones</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                            <span class="text-body">Calculadas</span>
+                            <strong id="periodoCierreCalculadas">0</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                            <span class="text-body">En revisión</span>
+                            <strong id="periodoCierreRevision">0</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                            <span class="text-body">En borrador / corrección</span>
+                            <strong id="periodoCierreBorrador">0</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center px-3 py-2">
+                            <span class="text-body">Sin captura</span>
+                            <strong id="periodoCierreSinCaptura">0</strong>
+                        </div>
+                    </div>
+
+                    <div class="border-start border-3 ps-3 py-1" style="border-color:#6c757d !important;">
+                        <div class="fw-semibold mb-1">Efecto del cierre</div>
+                        <div class="small text-muted lh-base">
+                            El período quedará en modo solo lectura. Se bloquearán metas, captura,
+                            correcciones, revisión, aprobación y modificaciones de resultados.
+                            Los estados actuales de los KPI se conservarán y podrán continuar desde
+                            el mismo punto si el período se reabre posteriormente.
+                        </div>
+                    </div>
+                </div>
+
+                <div id="periodoCierreError"
+                     class="border rounded-3 bg-light text-muted small p-3 d-none mb-0">
+                    No fue posible obtener el resumen del período. El cierre puede continuar.
+                </div>
+            </div>
+
+            <div class="modal-footer border-top px-4 py-3">
+                <button type="button"
+                        class="btn app-btn-outline"
+                        data-bs-dismiss="modal">
+                    Cancelar
+                </button>
+                <button type="button"
+                        id="periodoCierreConfirmarBtn"
+                        class="btn btn-danger"
+                        disabled>
+                    <i class="bi bi-lock-fill me-1"></i>
+                    Cerrar período
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const modalElement = document.getElementById("periodoCierreResumenModal");
+        const confirmarButton = document.getElementById("periodoCierreConfirmarBtn");
+
+        if (!modalElement || !confirmarButton || typeof bootstrap === "undefined")
+            return;
+
+        const modal = new bootstrap.Modal(modalElement);
+        let accionPendiente = null;
+        let omitirIntercepcion = false;
+
+        const soloDigitos = value => /^\d+$/.test((value || "").toString().trim());
+
+        const idDesdeUrl = value => {
+            if (!value) return null;
+
+            try {
+                const url = new URL(value, window.location.origin);
+                const queryId =
+                    url.searchParams.get("periodoId") ||
+                    url.searchParams.get("PeriodoId") ||
+                    url.searchParams.get("id") ||
+                    url.searchParams.get("Id");
+
+                if (soloDigitos(queryId))
+                    return queryId;
+
+                const segmentos = url.pathname
+                    .split("/")
+                    .filter(Boolean)
+                    .reverse();
+
+                return segmentos.find(soloDigitos) || null;
+            }
+            catch {
+                return null;
+            }
+        };
+
+        const getPeriodoId = (control, form) => {
+            const candidatos = [
+                control?.dataset?.periodoId,
+                control?.dataset?.id,
+                control?.getAttribute?.("data-periodo-id"),
+                control?.getAttribute?.("data-id"),
+                form?.dataset?.periodoId,
+                form?.dataset?.id,
+                form?.querySelector?.('input[name="periodoId"]')?.value,
+                form?.querySelector?.('input[name="PeriodoId"]')?.value,
+                form?.querySelector?.('input[name="id"]')?.value,
+                form?.querySelector?.('input[name="Id"]')?.value,
+                idDesdeUrl(form?.action),
+                idDesdeUrl(control?.getAttribute?.("href"))
+            ];
+
+            const fila = control?.closest?.("tr");
+            if (fila) {
+                candidatos.push(
+                    fila.dataset?.periodoId,
+                    fila.getAttribute?.("data-periodo-id"),
+                    fila.querySelector?.('input[name="periodoId"]')?.value,
+                    fila.querySelector?.('input[name="PeriodoId"]')?.value,
+                    fila.querySelector?.('input[name="id"]')?.value
+                );
+            }
+
+            return candidatos.find(soloDigitos) || null;
+        };
+
+        const esBotonCerrarPeriodo = control => {
+            if (!control)
+                return false;
+
+            // Este comportamiento se limita estrictamente al módulo Períodos.
+            if (!window.location.pathname.toLowerCase().startsWith("/periodos"))
+                return false;
+
+            const texto = [
+                control.textContent,
+                control.getAttribute("title"),
+                control.getAttribute("aria-label"),
+                control.getAttribute("data-bs-original-title")
+            ]
+                .filter(Boolean)
+                .join(" ")
+                .toLowerCase();
+
+            const tieneUnlock = !!control.querySelector(".bi-unlock, .bi-unlock-fill") ||
+                texto.includes("reabrir") || texto.includes("abrir período") ||
+                texto.includes("abrir periodo");
+
+            if (tieneUnlock)
+                return false;
+
+            const tieneLock = !!control.querySelector(".bi-lock, .bi-lock-fill") ||
+                control.classList.contains("bi-lock") ||
+                control.classList.contains("bi-lock-fill") ||
+                texto.includes("cerrar período") || texto.includes("cerrar periodo");
+
+            return tieneLock;
+        };
+
+        const setText = (id, value) => {
+            const element = document.getElementById(id);
+            if (element) element.textContent = value ?? 0;
+        };
+
+        const cargarResumenYMostrar = async periodoId => {
+            document.getElementById("periodoCierreCarga")?.classList.remove("d-none");
+            document.getElementById("periodoCierreContenido")?.classList.add("d-none");
+            document.getElementById("periodoCierreError")?.classList.add("d-none");
+            confirmarButton.disabled = true;
+            modal.show();
+
+            try {
+                const response = await fetch(`/PeriodoCierreResumen/Resumen?id=${encodeURIComponent(periodoId)}`, {
+                    method: "GET",
+                    headers: { "X-Requested-With": "XMLHttpRequest" }
+                });
+
+                if (!response.ok)
+                    throw new Error("No se pudo consultar el resumen del período.");
+
+                const data = await response.json();
+
+                const nombre = document.getElementById("periodoCierreNombre");
+                if (nombre) {
+                    nombre.textContent = data.nombre
+                        ? `${data.nombre} · Año ${data.anio}`
+                        : `Año ${data.anio}`;
+                }
+
+                setText("periodoCierreCalculadas", data.calculadas);
+                setText("periodoCierreRevision", data.enRevision);
+                setText("periodoCierreBorrador", data.enBorrador);
+                setText("periodoCierreSinCaptura", data.sinCaptura);
+
+                document.getElementById("periodoCierreCarga")?.classList.add("d-none");
+                document.getElementById("periodoCierreContenido")?.classList.remove("d-none");
+                confirmarButton.disabled = false;
+            }
+            catch (error) {
+                console.error(error);
+                document.getElementById("periodoCierreCarga")?.classList.add("d-none");
+
+                const errorBox = document.getElementById("periodoCierreError");
+                if (errorBox) {
+                    errorBox.textContent = "No fue posible cargar las cifras del resumen. El período todavía puede cerrarse; el cierre conservará los estados actuales y aplicará el bloqueo global.";
+                    errorBox.classList.remove("d-none");
+                }
+
+                // El resumen es informativo. Un fallo al consultarlo nunca debe
+                // impedir que el administrador ejecute el cierre del período.
+                confirmarButton.disabled = false;
+            }
+        };
+
+        // Interceptamos el CLICK real del candado, no dependemos del nombre
+        // de la acción del controlador. Esto cubre form POST y enlaces.
+        document.addEventListener("click", async function (event) {
+            if (omitirIntercepcion)
+                return;
+
+            const control = event.target.closest("button, a");
+            if (!esBotonCerrarPeriodo(control))
+                return;
+
+            const form = control.closest("form");
+            const periodoId = getPeriodoId(control, form);
+
+            if (!periodoId) {
+                console.warn("No se pudo identificar el PeriodoId para mostrar el resumen de cierre.");
+                return;
+            }
+
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+
+            accionPendiente = {
+                tipo: form ? "form" : "link",
+                form,
+                control,
+                href: control.getAttribute("href")
+            };
+
+            await cargarResumenYMostrar(periodoId);
+        }, true);
+
+        confirmarButton.addEventListener("click", function () {
+            if (!accionPendiente)
+                return;
+
+            const accion = accionPendiente;
+            accionPendiente = null;
+            omitirIntercepcion = true;
+            modal.hide();
+
+            if (accion.tipo === "form" && accion.form) {
+                // submit() evita volver a caer en cualquier confirmación/interceptor JS.
+                accion.form.submit();
+                return;
+            }
+
+            if (accion.href) {
+                window.location.href = accion.href;
+                return;
+            }
+
+            omitirIntercepcion = false;
+        });
+
+        modalElement.addEventListener("hidden.bs.modal", function () {
+            accionPendiente = null;
+            // Solo se mantiene true durante la navegación/submission confirmada.
+            window.setTimeout(() => { omitirIntercepcion = false; }, 0);
+        });
+    });
+</script>

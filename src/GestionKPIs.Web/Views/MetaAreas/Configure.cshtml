@@ -1,0 +1,332 @@
+﻿@model GestionKPIs.Web.Models.ViewModels.MetaAreas.MetaAreaConfigViewModel
+
+@{
+    ViewData["Title"] = "Metas por área";
+    var grupos = Model.Kpis
+        .GroupBy(x => new { x.ComponenteNombre, x.ComponenteOrden })
+        .OrderBy(x => x.Key.ComponenteOrden)
+        .ThenBy(x => x.Key.ComponenteNombre)
+        .ToList();
+}
+
+<div class="app-page-header mb-4">
+    <div>
+        <span class="app-page-kicker">Evaluación</span>
+        <h1 class="app-page-title">Configurar metas por área</h1>
+        <p class="app-page-subtitle mb-0">
+            Captura una sola meta y aplícala a todos los empleados del área que tienen el KPI asignado.
+        </p>
+    </div>
+
+    <div>
+        <a asp-action="Index"
+           asp-route-esquemaId="@Model.EsquemaEvaluacionId"
+           class="btn app-btn-outline">
+            <i class="bi bi-arrow-left me-1"></i>
+            Volver a áreas
+        </a>
+    </div>
+</div>
+
+<div class="app-card app-card-elevated mb-4">
+    <div class="row g-3">
+        <div class="col-md-3">
+            <div class="app-detail-label">Área</div>
+            <div class="app-detail-value">@Model.AreaCodigo - @Model.AreaNombre</div>
+        </div>
+        <div class="col-md-3">
+            <div class="app-detail-label">Dirección</div>
+            <div class="app-detail-value">@Model.DireccionNombre</div>
+        </div>
+        <div class="col-md-3">
+            <div class="app-detail-label">Esquema</div>
+            <div class="app-detail-value">@Model.EsquemaCodigo - @Model.EsquemaNombre</div>
+        </div>
+        <div class="col-md-3">
+            <div class="app-detail-label">Empleados incluidos</div>
+            <div class="app-detail-value">
+                @Model.EmpleadosIncluidos
+                @if (Model.EmpleadosExcluidos > 0)
+                {
+                    <span class="text-warning ms-1">(@Model.EmpleadosExcluidos excluido(s))</span>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="app-card app-card-elevated mb-4">
+    <h3 class="app-section-title mb-1">Perfiles detectados en el área</h3>
+    <div class="small text-muted mb-3">
+        La meta será la misma para el área; el perfil continúa determinando la ponderación del KPI para cada empleado.
+    </div>
+
+    <div class="row g-3">
+        @foreach (var perfil in Model.Perfiles)
+        {
+            <div class="col-lg-4 col-md-6">
+                <div class="border rounded-3 p-3 h-100 bg-light">
+                    <div class="fw-semibold">@perfil.Codigo - @perfil.Nombre</div>
+                    <div class="small text-muted">@perfil.NivelNombre</div>
+                    <div class="small mt-2">
+                        <strong>@perfil.TotalEmpleados</strong> empleado(s)
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@if (Model.EmpleadosExcluidos > 0)
+{
+    <div class="alert alert-warning border mb-4">
+        <i class="bi bi-exclamation-triangle me-1"></i>
+        Hay <strong>@Model.EmpleadosExcluidos empleado(s)</strong> fuera de la aplicación masiva porque no tienen un nivel vigente o no existe un único perfil activo para su nivel dentro del esquema.
+    </div>
+}
+
+<div class="alert alert-info border mb-4">
+    <i class="bi bi-info-circle me-1"></i>
+    La prioridad operativa será <strong>meta común → meta por área → ajuste individual</strong>. Una meta aplicada aquí actualiza la base de todos los empleados del área; posteriormente puedes hacer excepciones individuales. Los períodos cerrados permanecen bloqueados.
+</div>
+
+@if (Model.Kpis.Count == 0)
+{
+    <div class="app-card app-card-elevated text-center py-5 text-muted">
+        <i class="bi bi-bullseye fs-3 d-block mb-2"></i>
+        Esta área todavía no tiene KPI asignados a sus empleados para el esquema seleccionado.
+        <div class="mt-3">
+            <a asp-controller="KpiAreas"
+               asp-action="Index"
+               asp-route-esquemaId="@Model.EsquemaEvaluacionId"
+               class="btn app-btn-outline">
+                Ir a KPI por área
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <form asp-action="Configure" method="post" id="metaAreaForm">
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(x => x.EsquemaEvaluacionId)
+        @Html.HiddenFor(x => x.AreaId)
+
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+        @foreach (var grupo in grupos)
+        {
+            <div class="app-card app-card-elevated mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                    <div>
+                        <div class="small text-muted">Componente de evaluación</div>
+                        <h3 class="app-section-title mb-0">@grupo.Key.ComponenteNombre</h3>
+                    </div>
+                    <div class="small text-muted">
+                        @grupo.Count() KPI
+                    </div>
+                </div>
+
+                @foreach (var kpi in grupo.OrderBy(x => x.Codigo))
+                {
+                    <div class="border rounded-3 mb-3 overflow-hidden">
+                        <div class="p-3 bg-light border-bottom">
+                            <div class="d-flex flex-wrap justify-content-between gap-3 align-items-center">
+                                <div>
+                                    <div class="fw-semibold">@kpi.Codigo - @kpi.Nombre</div>
+                                    <div class="small text-muted">Periodicidad: @kpi.Periodicidad</div>
+                                </div>
+
+                                <div>
+                                    @if (kpi.CoberturaCompleta)
+                                    {
+                                        <span class="app-badge app-badge-success">
+                                            @kpi.EmpleadosConKpi de @kpi.TotalEmpleados empleados
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="app-badge app-badge-secondary">
+                                            Cobertura @kpi.EmpleadosConKpi de @kpi.TotalEmpleados
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+
+                            @if (!kpi.CoberturaCompleta)
+                            {
+                                <div class="small text-warning mt-2">
+                                    <i class="bi bi-exclamation-triangle me-1"></i>
+                                    Este KPI no puede configurarse por área hasta que esté asignado a todos los empleados incluidos. Corrige primero la asignación en KPI por área.
+                                </div>
+                            }
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table app-table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th style="min-width:150px;">Período</th>
+                                        <th style="min-width:130px;">Estado</th>
+                                        <th style="min-width:175px;">Comparación</th>
+                                        <th style="min-width:155px;">Valor objetivo</th>
+                                        <th style="min-width:155px;">Valor mínimo</th>
+                                        <th style="min-width:155px;">Valor máximo</th>
+                                        <th style="min-width:230px;">Descripción</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var indice in kpi.IndicesMetas)
+                                    {
+                                        var linea = Model.Metas[indice];
+                                        var bloqueada = !linea.PuedeEditar;
+
+                                        <tr class="js-meta-row" data-index="@indice">
+                                            <td>
+                                                <input asp-for="Metas[indice].KpiId" type="hidden" />
+                                                <input asp-for="Metas[indice].PeriodoId" type="hidden" />
+                                                <input asp-for="Metas[indice].KpiCodigo" type="hidden" />
+                                                <input asp-for="Metas[indice].KpiNombre" type="hidden" />
+                                                <input asp-for="Metas[indice].PeriodoNombre" type="hidden" />
+                                                <input asp-for="Metas[indice].EstadoPeriodo" type="hidden" />
+                                                <input asp-for="Metas[indice].EstadoArea" type="hidden" />
+                                                <input asp-for="Metas[indice].TotalEmpleados" type="hidden" />
+                                                <input asp-for="Metas[indice].TotalConMeta" type="hidden" />
+                                                <input asp-for="Metas[indice].CoberturaCompleta" type="hidden" />
+                                                <input asp-for="Metas[indice].PuedeEditar" type="hidden" />
+
+                                                <div class="fw-semibold">@linea.PeriodoNombre</div>
+                                                @if (!string.Equals(linea.EstadoPeriodo, "Abierto", StringComparison.OrdinalIgnoreCase))
+                                                {
+                                                    <div class="small text-muted">
+                                                        <i class="bi bi-lock me-1"></i>Período cerrado
+                                                    </div>
+                                                }
+                                            </td>
+
+                                            <td>
+                                                @switch (linea.EstadoArea)
+                                                {
+                                                    case "Configurado":
+                                                        <span class="app-badge app-badge-success">Configurado</span>
+                                                        break;
+                                                    case "Parcial":
+                                                        <span class="app-badge app-badge-secondary">Parcial @linea.TotalConMeta/@linea.TotalEmpleados</span>
+                                                        break;
+                                                    case "Diferente":
+                                                        <span class="app-badge app-badge-secondary">Diferente</span>
+                                                        <div class="small text-warning mt-1">Hay excepciones individuales.</div>
+                                                        break;
+                                                    default:
+                                                        <span class="app-badge app-badge-secondary">Pendiente</span>
+                                                        break;
+                                                }
+                                            </td>
+
+                                            <td>
+                                                <select asp-for="Metas[indice].TipoComparacion"
+                                                        class="form-select form-select-sm js-comparison"
+                                                        disabled="@(bloqueada ? "disabled" : null)">
+                                                    <option value="">Seleccionar...</option>
+                                                    <option value="MayorIgual">Mayor o igual</option>
+                                                    <option value="MenorIgual">Menor o igual</option>
+                                                    <option value="Igual">Igual</option>
+                                                    <option value="Entre">Entre</option>
+                                                </select>
+                                            </td>
+
+                                            <td>
+                                                <input asp-for="Metas[indice].ValorObjetivo"
+                                                       asp-format="{0:0.######}"
+                                                       type="number"
+                                                       step="any"
+                                                       class="form-control form-control-sm js-target"
+                                                       disabled="@(bloqueada ? "disabled" : null)" />
+                                            </td>
+
+                                            <td>
+                                                <input asp-for="Metas[indice].ValorMinimo"
+                                                       asp-format="{0:0.######}"
+                                                       type="number"
+                                                       step="any"
+                                                       class="form-control form-control-sm js-min"
+                                                       disabled="@(bloqueada ? "disabled" : null)" />
+                                            </td>
+
+                                            <td>
+                                                <input asp-for="Metas[indice].ValorMaximo"
+                                                       asp-format="{0:0.######}"
+                                                       type="number"
+                                                       step="any"
+                                                       class="form-control form-control-sm js-max"
+                                                       disabled="@(bloqueada ? "disabled" : null)" />
+                                            </td>
+
+                                            <td>
+                                                <input asp-for="Metas[indice].Descripcion"
+                                                       class="form-control form-control-sm"
+                                                       placeholder="Opcional"
+                                                       disabled="@(bloqueada ? "disabled" : null)" />
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        <div class="d-flex justify-content-end gap-2 mb-4">
+            <a asp-action="Index"
+               asp-route-esquemaId="@Model.EsquemaEvaluacionId"
+               class="btn app-btn-outline">
+                Cancelar
+            </a>
+
+            <button type="submit" class="btn app-btn-primary">
+                <i class="bi bi-check2-circle me-1"></i>
+                Aplicar metas al área
+            </button>
+        </div>
+    </form>
+}
+
+<script>
+(function () {
+    function refreshRow(row) {
+        var select = row.querySelector('.js-comparison');
+        var target = row.querySelector('.js-target');
+        var min = row.querySelector('.js-min');
+        var max = row.querySelector('.js-max');
+        if (!select || !target || !min || !max) return;
+
+        var rowLocked = select.disabled;
+        var isRange = select.value === 'Entre';
+
+        if (isRange) {
+            target.value = '';
+        } else {
+            min.value = '';
+            max.value = '';
+        }
+
+        target.disabled = rowLocked || isRange;
+        min.disabled = rowLocked || !isRange;
+        max.disabled = rowLocked || !isRange;
+
+        target.closest('td').style.opacity = target.disabled ? '0.45' : '1';
+        min.closest('td').style.opacity = min.disabled ? '0.45' : '1';
+        max.closest('td').style.opacity = max.disabled ? '0.45' : '1';
+    }
+
+    document.querySelectorAll('.js-meta-row').forEach(function (row) {
+        var select = row.querySelector('.js-comparison');
+        if (select) {
+            select.addEventListener('change', function () { refreshRow(row); });
+        }
+        refreshRow(row);
+    });
+})();
+</script>
