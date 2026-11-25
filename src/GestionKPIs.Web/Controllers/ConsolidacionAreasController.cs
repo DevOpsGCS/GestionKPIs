@@ -61,18 +61,20 @@ public sealed class ConsolidacionAreasController : Controller
         // La consolidación continúa siendo 100% automática por empleado.
         // La vista por área solo agrupa y administra estados de forma masiva.
         var consolidador = new ConsolidacionResultadosController(_context, _currentUser, _userScope);
-        var generoCalculo = false;
 
         foreach (var referencia in referencias)
         {
-            if (await consolidador.ConsolidarAutomaticamenteAsync(referencia, cancellationToken))
-                generoCalculo = true;
+            await consolidador.ConsolidarAutomaticamenteAsync(
+                referencia,
+                cancellationToken);
         }
 
-        if (generoCalculo)
-        {
-            return RedirectToAction(nameof(Index), new { q, estado, page });
-        }
+        // IMPORTANTE:
+        // No redirigir el Index después del cálculo automático.
+        // La consolidación automática puede actualizar registros en cada carga;
+        // redirigir nuevamente a Index provoca un ciclo infinito y termina en
+        // ERR_TOO_MANY_REDIRECTS. Los cambios guardados pueden consultarse
+        // inmediatamente en esta misma petición.
 
         var areaIds = empleados.Values
             .Select(x => x.AreaId!.Value)
