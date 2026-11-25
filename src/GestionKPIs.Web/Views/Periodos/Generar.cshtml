@@ -37,7 +37,8 @@
     <i class="bi bi-info-circle me-1"></i>
 
     El sistema calcula automáticamente nombres y fechas.
-    Los períodos existentes no se duplicarán.
+    Los períodos existentes no se duplicarán y cada período quedará asociado al esquema seleccionado.
+    El año debe estar completamente dentro de la vigencia del esquema.
 
 </div>
 
@@ -53,7 +54,27 @@
 
         <div class="row g-4">
 
-            <div class="col-md-4">
+            <div class="col-md-6">
+
+                <label asp-for="EsquemaEvaluacionId"
+                       class="form-label app-form-label"></label>
+
+                <select asp-for="EsquemaEvaluacionId"
+                        asp-items="Model.Esquemas"
+                        class="form-select app-input">
+                    <option value="">Seleccione...</option>
+                </select>
+
+                <span asp-validation-for="EsquemaEvaluacionId"
+                      class="text-danger"></span>
+
+                <div class="form-text">
+                    Todos los períodos generados quedarán vinculados directamente a este esquema.
+                </div>
+
+            </div>
+
+            <div class="col-md-3">
 
                 <label asp-for="Anio"
                        class="form-label app-form-label"></label>
@@ -69,7 +90,21 @@
 
             </div>
 
-            <div class="col-md-5">
+            <div class="col-md-3">
+
+                <label class="form-label app-form-label">
+                    Registros a generar
+                </label>
+
+                <div class="form-control app-input bg-light"
+                     id="cantidadPreview"
+                     aria-live="polite">
+                    19 períodos
+                </div>
+
+            </div>
+
+            <div class="col-md-6">
 
                 <label asp-for="Periodicidad"
                        class="form-label app-form-label"></label>
@@ -102,20 +137,6 @@
 
                 <span asp-validation-for="Periodicidad"
                       class="text-danger"></span>
-
-            </div>
-
-            <div class="col-md-3">
-
-                <label class="form-label app-form-label">
-                    Registros a generar
-                </label>
-
-                <div class="form-control app-input bg-light"
-                     id="cantidadPreview"
-                     aria-live="polite">
-                    19 períodos
-                </div>
 
             </div>
 

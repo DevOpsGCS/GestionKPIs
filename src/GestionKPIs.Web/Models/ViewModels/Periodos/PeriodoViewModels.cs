@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace GestionKPIs.Web.Models.ViewModels.Periodos;
 
@@ -7,6 +8,12 @@ public sealed class PeriodoIndexItemViewModel
     public int PeriodoId { get; set; }
 
     public string Nombre { get; set; } = string.Empty;
+
+    public int EsquemaEvaluacionId { get; set; }
+
+    public string EsquemaCodigo { get; set; } = string.Empty;
+
+    public string EsquemaNombre { get; set; } = string.Empty;
 
     public string Periodicidad { get; set; } = string.Empty;
 
@@ -57,6 +64,13 @@ public sealed class PeriodoIndexViewModel
 
 public sealed class PeriodoGenerarViewModel
 {
+    [Required(ErrorMessage = "El esquema de evaluación es obligatorio.")]
+    [Display(Name = "Esquema de evaluación")]
+    public int? EsquemaEvaluacionId { get; set; }
+
+    public IReadOnlyList<SelectListItem> Esquemas { get; set; }
+        = Array.Empty<SelectListItem>();
+
     [Required(ErrorMessage = "El año es obligatorio.")]
     [Range(2020, 2100, ErrorMessage = "El año debe estar entre 2020 y 2100.")]
     [Display(Name = "Año")]

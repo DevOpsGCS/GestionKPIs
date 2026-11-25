@@ -7,9 +7,42 @@
 <div class="row g-4">
     <div class="col-lg-7">
         <label asp-for="EmpleadoId" class="form-label app-form-label"></label>
-        <select asp-for="EmpleadoId" asp-items="Model.Empleados" class="form-select app-input">
-            <option value="">Seleccione...</option>
-        </select>
+
+        <div class="employee-combobox" data-employee-combobox>
+            <select asp-for="EmpleadoId"
+                    asp-items="Model.Empleados"
+                    class="d-none"
+                    data-employee-select
+                    tabindex="-1"
+                    aria-hidden="true">
+                <option value="">Seleccione...</option>
+            </select>
+
+            <div class="employee-combobox-control">
+                <input type="text"
+                       class="form-control app-input employee-combobox-input"
+                       data-employee-input
+                       placeholder="Seleccione o busque empleado..."
+                       autocomplete="off"
+                       role="combobox"
+                       aria-autocomplete="list"
+                       aria-expanded="false"
+                       aria-controls="employee-combobox-options" />
+                <button type="button"
+                        class="employee-combobox-toggle"
+                        data-employee-toggle
+                        tabindex="-1"
+                        aria-label="Mostrar empleados">
+                    <i class="bi bi-chevron-down"></i>
+                </button>
+            </div>
+
+            <div id="employee-combobox-options"
+                 class="employee-combobox-dropdown d-none"
+                 data-employee-dropdown
+                 role="listbox"></div>
+        </div>
+
         <span asp-validation-for="EmpleadoId" class="text-danger"></span>
         <div class="form-text">
             El nombre y el área del usuario se obtienen del mantenimiento de empleados.
@@ -81,3 +114,200 @@
     </button>
     <a asp-action="Index" class="btn app-btn-outline">Cancelar</a>
 </div>
+
+
+<style>
+.employee-combobox {
+    position: relative;
+}
+
+.employee-combobox-control {
+    position: relative;
+}
+
+.employee-combobox-input {
+    padding-right: 2.75rem;
+}
+
+.employee-combobox-toggle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 2.6rem;
+    height: 100%;
+    border: 0;
+    border-left: 1px solid #d7deea;
+    background: transparent;
+    color: #56657a;
+}
+
+.employee-combobox-dropdown {
+    position: absolute;
+    z-index: 1055;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    max-height: 310px;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid #b8c5d6;
+    border-radius: .55rem;
+    box-shadow: 0 .65rem 1.5rem rgba(15, 35, 64, .14);
+    padding: .3rem;
+}
+
+.employee-combobox-option {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    padding: .55rem .7rem;
+    border-radius: .4rem;
+    color: #152238;
+}
+
+.employee-combobox-option:hover,
+.employee-combobox-option.active {
+    background: #eaf2ff;
+}
+
+.employee-combobox-empty {
+    padding: .7rem;
+    color: #6c757d;
+    font-size: .9rem;
+}
+</style>
+
+<script>
+(() => {
+    const normalize = value => (value ?? '')
+        .toString()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+
+    const initEmployeeCombobox = () => {
+        document.querySelectorAll('[data-employee-combobox]').forEach(root => {
+            if (root.dataset.initialized === 'true') return;
+            root.dataset.initialized = 'true';
+
+            const select = root.querySelector('[data-employee-select]');
+            const input = root.querySelector('[data-employee-input]');
+            const dropdown = root.querySelector('[data-employee-dropdown]');
+            const toggle = root.querySelector('[data-employee-toggle]');
+            if (!select || !input || !dropdown) return;
+
+            const employees = Array.from(select.options)
+                .filter(o => o.value)
+                .map(o => ({ value: o.value, text: o.text, normalized: normalize(o.text) }));
+
+            let activeIndex = -1;
+            let visible = [];
+
+            const selected = employees.find(x => x.value === select.value);
+            if (selected) input.value = selected.text;
+
+            const close = () => {
+                dropdown.classList.add('d-none');
+                input.setAttribute('aria-expanded', 'false');
+                activeIndex = -1;
+            };
+
+            const choose = item => {
+                select.value = item.value;
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+                input.value = item.text;
+                close();
+            };
+
+            const render = (term = '') => {
+                const q = normalize(term);
+                visible = q ? employees.filter(x => x.normalized.includes(q)) : employees;
+                dropdown.innerHTML = '';
+                activeIndex = -1;
+
+                if (visible.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'employee-combobox-empty';
+                    empty.textContent = 'No se encontraron empleados.';
+                    dropdown.appendChild(empty);
+                } else {
+                    visible.forEach((item, index) => {
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        button.className = 'employee-combobox-option';
+                        button.textContent = item.text;
+                        button.setAttribute('role', 'option');
+                        button.addEventListener('mousedown', e => e.preventDefault());
+                        button.addEventListener('click', () => choose(item));
+                        dropdown.appendChild(button);
+                    });
+                }
+
+                dropdown.classList.remove('d-none');
+                input.setAttribute('aria-expanded', 'true');
+            };
+
+            const updateActive = () => {
+                const options = dropdown.querySelectorAll('.employee-combobox-option');
+                options.forEach((el, i) => el.classList.toggle('active', i === activeIndex));
+                if (activeIndex >= 0) options[activeIndex]?.scrollIntoView({ block: 'nearest' });
+            };
+
+            input.addEventListener('focus', () => {
+                input.select();
+                render('');
+            });
+
+            input.addEventListener('input', () => {
+                select.value = '';
+                render(input.value);
+            });
+
+            input.addEventListener('keydown', e => {
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    if (dropdown.classList.contains('d-none')) render(input.value);
+                    activeIndex = Math.min(activeIndex + 1, visible.length - 1);
+                    updateActive();
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    activeIndex = Math.max(activeIndex - 1, 0);
+                    updateActive();
+                } else if (e.key === 'Enter' && activeIndex >= 0 && visible[activeIndex]) {
+                    e.preventDefault();
+                    choose(visible[activeIndex]);
+                } else if (e.key === 'Escape') {
+                    close();
+                }
+            });
+
+            toggle?.addEventListener('click', () => {
+                if (dropdown.classList.contains('d-none')) {
+                    input.focus();
+                    render(input.value === (employees.find(x => x.value === select.value)?.text ?? '') ? '' : input.value);
+                } else {
+                    close();
+                }
+            });
+
+            document.addEventListener('click', e => {
+                if (!root.contains(e.target)) close();
+            });
+
+            input.addEventListener('blur', () => {
+                setTimeout(() => {
+                    const current = employees.find(x => x.value === select.value);
+                    input.value = current?.text ?? '';
+                }, 120);
+            });
+        });
+    };
+
+    if (document.readyState === 'loading')
+        document.addEventListener('DOMContentLoaded', initEmployeeCombobox);
+    else
+        initEmployeeCombobox();
+})();
+</script>

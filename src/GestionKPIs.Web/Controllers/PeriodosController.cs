@@ -104,6 +104,15 @@ public sealed class PeriodosController : Controller
                         Nombre =
                             x.Nombre,
 
+                        EsquemaEvaluacionId =
+                            x.EsquemaEvaluacionId,
+
+                        EsquemaCodigo =
+                            x.EsquemaEvaluacion.Codigo,
+
+                        EsquemaNombre =
+                            x.EsquemaEvaluacion.Nombre,
+
                         Periodicidad =
                             x.Periodicidad.ToString(),
 
@@ -165,9 +174,10 @@ public sealed class PeriodosController : Controller
 
     [HttpGet]
     [PermissionAuthorize(PermissionCodes.Periodo.Administrar)]
-    public IActionResult Generar()
+    public async Task<IActionResult> Generar(
+        CancellationToken cancellationToken = default)
     {
-        return View(
+        var model =
             new PeriodoGenerarViewModel
             {
                 Anio =
@@ -175,7 +185,13 @@ public sealed class PeriodosController : Controller
 
                 Periodicidad =
                     "Todas"
-            });
+            };
+
+        await CargarEsquemasAsync(
+            model,
+            cancellationToken);
+
+        return View(model);
     }
 
     [HttpPost]
@@ -193,13 +209,62 @@ public sealed class PeriodosController : Controller
                 "Seleccione una periodicidad válida.");
         }
 
+        var esquema =
+            model.EsquemaEvaluacionId.HasValue
+                ? await _context.EsquemasEvaluacion
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(
+                        x =>
+                            x.EsquemaEvaluacionId ==
+                                model.EsquemaEvaluacionId.Value &&
+                            x.Activo,
+                        cancellationToken)
+                : null;
+
+        if (esquema is null)
+        {
+            ModelState.AddModelError(
+                nameof(model.EsquemaEvaluacionId),
+                "Seleccione un esquema de evaluación activo.");
+        }
+
         if (!ModelState.IsValid)
         {
+            await CargarEsquemasAsync(
+                model,
+                cancellationToken);
+
             return View(model);
         }
 
         var anio =
             model.Anio!.Value;
+
+        var inicioAnio =
+            new DateOnly(anio, 1, 1);
+
+        var finAnio =
+            new DateOnly(anio, 12, 31);
+
+        var esquemaFin =
+            esquema!.VigenciaHasta ??
+            DateOnly.MaxValue;
+
+        if (inicioAnio < esquema.VigenciaDesde ||
+            finAnio > esquemaFin)
+        {
+            ModelState.AddModelError(
+                nameof(model.Anio),
+                $"El año {anio} no está completamente contenido en la vigencia del esquema seleccionado " +
+                $"({esquema.VigenciaDesde:dd/MM/yyyy} - " +
+                $"{(esquema.VigenciaHasta.HasValue ? esquema.VigenciaHasta.Value.ToString("dd/MM/yyyy") : "sin fecha fin")}).");
+
+            await CargarEsquemasAsync(
+                model,
+                cancellationToken);
+
+            return View(model);
+        }
 
         var tipos =
             ObtenerPeriodicidades(
@@ -249,6 +314,9 @@ public sealed class PeriodosController : Controller
                 nuevos.Add(
                     new Periodo
                     {
+                        EsquemaEvaluacionId =
+                            esquema.EsquemaEvaluacionId,
+
                         Periodicidad =
                             item.Periodicidad,
 
@@ -300,7 +368,7 @@ public sealed class PeriodosController : Controller
         SetUiMessage(
             "success",
             "Períodos generados",
-            $"Se generaron {nuevos.Count} período(s) para {anio}.");
+            $"Se generaron {nuevos.Count} período(s) para {anio} vinculados al esquema {esquema.Codigo}.");
 
         return RedirectToAction(
             nameof(Index),
@@ -407,6 +475,36 @@ public sealed class PeriodosController : Controller
             estado,
             page
         });
+    }
+
+
+    private async Task CargarEsquemasAsync(
+        PeriodoGenerarViewModel model,
+        CancellationToken cancellationToken)
+    {
+        model.Esquemas =
+            await _context.EsquemasEvaluacion
+                .AsNoTracking()
+                .Where(x => x.Activo)
+                .OrderByDescending(x => x.VigenciaDesde)
+                .ThenBy(x => x.Codigo)
+                .Select(x =>
+                    new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem
+                    {
+                        Value =
+                            x.EsquemaEvaluacionId.ToString(),
+
+                        Text =
+                            x.Codigo + " - " +
+                            x.Nombre + " (" +
+                            x.VigenciaDesde.ToString("dd/MM/yyyy") +
+                            " - " +
+                            (x.VigenciaHasta.HasValue
+                                ? x.VigenciaHasta.Value.ToString("dd/MM/yyyy")
+                                : "sin fecha fin") +
+                            ")"
+                    })
+                .ToListAsync(cancellationToken);
     }
 
     private static bool TryParsePeriodicidad(

@@ -10,6 +10,8 @@ public class Periodo
 {
     public int PeriodoId { get; set; }
 
+    public int EsquemaEvaluacionId { get; set; }
+
     public PeriodicidadKpi Periodicidad { get; set; }
 
     public int Anio { get; set; }
@@ -34,6 +36,10 @@ public class Periodo
         = DateTimeOffset.UtcNow;
 
     public string? UsuarioCreacion { get; set; }
+
+    [Microsoft.EntityFrameworkCore.DeleteBehavior(
+    Microsoft.EntityFrameworkCore.DeleteBehavior.NoAction)]
+    public EsquemaEvaluacion EsquemaEvaluacion { get; set; } = null!;
 }
 
 

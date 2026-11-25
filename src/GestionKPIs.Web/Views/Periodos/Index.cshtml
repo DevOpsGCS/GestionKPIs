@@ -181,6 +181,7 @@
 
             <thead>
                 <tr>
+                    <th>Esquema</th>
                     <th>Año</th>
                     <th>Periodicidad</th>
                     <th>Período</th>
@@ -204,7 +205,7 @@
                 @if (Model.Items.Count == 0)
                 {
                     <tr>
-                        <td colspan="@(puedeAdministrar ? 9 : 8)"
+                        <td colspan="@(puedeAdministrar ? 10 : 9)"
                             class="text-center py-5 text-muted">
 
                             <i class="bi bi-calendar-x fs-3 d-block mb-2"></i>
@@ -222,6 +223,11 @@
                             item.Estado == "Abierto";
 
                         <tr>
+
+                            <td>
+                                <div class="fw-semibold">@item.EsquemaCodigo</div>
+                                <div class="small text-muted">@item.EsquemaNombre</div>
+                            </td>
 
                             <td class="fw-semibold">
                                 @item.Anio

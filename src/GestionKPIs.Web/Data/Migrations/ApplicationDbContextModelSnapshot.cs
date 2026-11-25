@@ -251,7 +251,7 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.ToTable("EmpleadosNiveles", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_EmpleadosNiveles_Vigencia", "[VigenciaHasta] IS NULL\nOR [VigenciaHasta] >= [VigenciaDesde]");
+                            t.HasCheckConstraint("CK_EmpleadosNiveles_Vigencia", "[VigenciaHasta] IS NULL\r\nOR [VigenciaHasta] >= [VigenciaDesde]");
                         });
                 });
 
@@ -311,7 +311,7 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.ToTable("EsquemasEvaluacion", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_EsquemasEvaluacion_Vigencia", "[VigenciaHasta] IS NULL\nOR [VigenciaHasta] >= [VigenciaDesde]");
+                            t.HasCheckConstraint("CK_EsquemasEvaluacion_Vigencia", "[VigenciaHasta] IS NULL\r\nOR [VigenciaHasta] >= [VigenciaDesde]");
                         });
                 });
 
@@ -401,7 +401,7 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.ToTable("EvaluacionesConsolidadas", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_EvaluacionesConsolidadas_Sujeto", "(\n    ([TipoSujeto] = 'Area'\n     AND [AreaId] IS NOT NULL\n     AND [EmpleadoId] IS NULL\n     AND [NivelOrganizacionalId] IS NULL)\n    OR\n    ([TipoSujeto] = 'Empleado'\n     AND [EmpleadoId] IS NOT NULL\n     AND [NivelOrganizacionalId] IS NOT NULL)\n)");
+                            t.HasCheckConstraint("CK_EvaluacionesConsolidadas_Sujeto", "(\r\n    ([TipoSujeto] = 'Area'\r\n     AND [AreaId] IS NOT NULL\r\n     AND [EmpleadoId] IS NULL\r\n     AND [NivelOrganizacionalId] IS NULL)\r\n    OR\r\n    ([TipoSujeto] = 'Empleado'\r\n     AND [EmpleadoId] IS NOT NULL\r\n     AND [NivelOrganizacionalId] IS NOT NULL)\r\n)");
                         });
 
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
@@ -486,7 +486,7 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.ToTable("KPIsObjetivosOrganizacionales", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_KPIsObjetivosOrganizacionales_Vigencia", "[VigenciaHasta] IS NULL\nOR [VigenciaHasta] >= [VigenciaDesde]");
+                            t.HasCheckConstraint("CK_KPIsObjetivosOrganizacionales_Vigencia", "[VigenciaHasta] IS NULL\r\nOR [VigenciaHasta] >= [VigenciaDesde]");
                         });
                 });
 
@@ -600,7 +600,7 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.ToTable("ObjetivosOrganizacionales", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_ObjetivosOrganizacionales_Vigencia", "[VigenciaHasta] IS NULL\nOR [VigenciaHasta] >= [VigenciaDesde]");
+                            t.HasCheckConstraint("CK_ObjetivosOrganizacionales_Vigencia", "[VigenciaHasta] IS NULL\r\nOR [VigenciaHasta] >= [VigenciaDesde]");
                         });
                 });
 
@@ -696,7 +696,7 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.ToTable("PerfilesComponentesKPIs", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_PerfilesComponentesKPIs_Peso", "[PesoPct] IS NULL\nOR ([PesoPct] > 0 AND [PesoPct] <= 100)");
+                            t.HasCheckConstraint("CK_PerfilesComponentesKPIs_Peso", "[PesoPct] IS NULL\r\nOR ([PesoPct] > 0 AND [PesoPct] <= 100)");
                         });
                 });
 
@@ -763,7 +763,7 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.ToTable("PerfilesEvaluacion", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_PerfilesEvaluacion_TipoNivel", "(\n    ([TipoSujeto] = 'Area'\n    AND [NivelOrganizacionalId] IS NULL)\n    OR\n    ([TipoSujeto] = 'Empleado'\n    AND [NivelOrganizacionalId] IS NOT NULL)\n)");
+                            t.HasCheckConstraint("CK_PerfilesEvaluacion_TipoNivel", "(\r\n    ([TipoSujeto] = 'Area'\r\n    AND [NivelOrganizacionalId] IS NULL)\r\n    OR\r\n    ([TipoSujeto] = 'Empleado'\r\n    AND [NivelOrganizacionalId] IS NOT NULL)\r\n)");
                         });
                 });
 
@@ -806,7 +806,7 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.ToTable("EncuestaPreguntas", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_EncuestaPreguntas_Peso", "[PesoPct] IS NULL\nOR ([PesoPct] >= 0 AND [PesoPct] <= 100)");
+                            t.HasCheckConstraint("CK_EncuestaPreguntas_Peso", "[PesoPct] IS NULL\r\nOR ([PesoPct] >= 0 AND [PesoPct] <= 100)");
                         });
                 });
 
@@ -989,7 +989,7 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.ToTable("KPIsAsignaciones", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_KPIsAsignaciones_Vigencia", "[VigenciaHasta] IS NULL\nOR [VigenciaHasta] >= [VigenciaDesde]");
+                            t.HasCheckConstraint("CK_KPIsAsignaciones_Vigencia", "[VigenciaHasta] IS NULL\r\nOR [VigenciaHasta] >= [VigenciaDesde]");
                         });
                 });
 
@@ -1099,9 +1099,9 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.ToTable("KPIsMetas", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_KPIsMetas_SujetoPeriodo", "(\n    [PerfilComponenteId] IS NULL\n    AND [PeriodoId] IS NULL\n    AND [TipoSujeto] IS NULL\n    AND [AreaId] IS NULL\n    AND [EmpleadoId] IS NULL\n)\nOR\n(\n    [PerfilComponenteId] IS NOT NULL\n    AND [PeriodoId] IS NOT NULL\n    AND\n    (\n        (\n            [TipoSujeto] = 'Area'\n            AND [AreaId] IS NOT NULL\n            AND [EmpleadoId] IS NULL\n        )\n        OR\n        (\n            [TipoSujeto] = 'Empleado'\n            AND [AreaId] IS NULL\n            AND [EmpleadoId] IS NOT NULL\n        )\n    )\n)");
+                            t.HasCheckConstraint("CK_KPIsMetas_SujetoPeriodo", "(\r\n    [PerfilComponenteId] IS NULL\r\n    AND [PeriodoId] IS NULL\r\n    AND [TipoSujeto] IS NULL\r\n    AND [AreaId] IS NULL\r\n    AND [EmpleadoId] IS NULL\r\n)\r\nOR\r\n(\r\n    [PerfilComponenteId] IS NOT NULL\r\n    AND [PeriodoId] IS NOT NULL\r\n    AND\r\n    (\r\n        (\r\n            [TipoSujeto] = 'Area'\r\n            AND [AreaId] IS NOT NULL\r\n            AND [EmpleadoId] IS NULL\r\n        )\r\n        OR\r\n        (\r\n            [TipoSujeto] = 'Empleado'\r\n            AND [AreaId] IS NULL\r\n            AND [EmpleadoId] IS NOT NULL\r\n        )\r\n    )\r\n)");
 
-                            t.HasCheckConstraint("CK_KPIsMetas_Vigencia", "[VigenciaHasta] IS NULL\nOR [VigenciaHasta] >= [VigenciaDesde]");
+                            t.HasCheckConstraint("CK_KPIsMetas_Vigencia", "[VigenciaHasta] IS NULL\r\nOR [VigenciaHasta] >= [VigenciaDesde]");
                         });
 
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
@@ -1191,7 +1191,7 @@ namespace GestionKPIs.Web.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_KPIsMetodos_Decimales", "[Decimales] BETWEEN 0 AND 6");
 
-                            t.HasCheckConstraint("CK_KPIsMetodos_Vigencia", "[VigenciaHasta] IS NULL\nOR [VigenciaHasta] >= [VigenciaDesde]");
+                            t.HasCheckConstraint("CK_KPIsMetodos_Vigencia", "[VigenciaHasta] IS NULL\r\nOR [VigenciaHasta] >= [VigenciaDesde]");
                         });
                 });
 
@@ -1307,7 +1307,7 @@ namespace GestionKPIs.Web.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_KPIsMetodosFormulaTokens_Orden", "[Orden] > 0");
 
-                            t.HasCheckConstraint("CK_KPIsMetodosFormulaTokens_Tipo", "(\n    [TipoToken] = 'Variable'\n    AND [FormulaVariableId] IS NOT NULL\n    AND [Operador] IS NULL\n    AND [ValorConstante] IS NULL\n    AND [TipoConstante] IS NULL\n)\nOR\n(\n    [TipoToken] = 'Operador'\n    AND [FormulaVariableId] IS NULL\n    AND [Operador] IN ('+', '-', '*', '/', '(', ')')\n    AND [ValorConstante] IS NULL\n    AND [TipoConstante] IS NULL\n)\nOR\n(\n    [TipoToken] = 'Constante'\n    AND [FormulaVariableId] IS NULL\n    AND [Operador] IS NULL\n    AND [ValorConstante] IS NOT NULL\n    AND [ValorConstante] >= 0\n    AND [TipoConstante] IN ('Numero', 'Porcentaje')\n    AND (\n        [TipoConstante] <> 'Porcentaje'\n        OR [ValorConstante] <= 999.99\n    )\n)");
+                            t.HasCheckConstraint("CK_KPIsMetodosFormulaTokens_Tipo", "(\r\n    [TipoToken] = 'Variable'\r\n    AND [FormulaVariableId] IS NOT NULL\r\n    AND [Operador] IS NULL\r\n    AND [ValorConstante] IS NULL\r\n    AND [TipoConstante] IS NULL\r\n)\r\nOR\r\n(\r\n    [TipoToken] = 'Operador'\r\n    AND [FormulaVariableId] IS NULL\r\n    AND [Operador] IN ('+', '-', '*', '/', '(', ')')\r\n    AND [ValorConstante] IS NULL\r\n    AND [TipoConstante] IS NULL\r\n)\r\nOR\r\n(\r\n    [TipoToken] = 'Constante'\r\n    AND [FormulaVariableId] IS NULL\r\n    AND [Operador] IS NULL\r\n    AND [ValorConstante] IS NOT NULL\r\n    AND [ValorConstante] >= 0\r\n    AND [TipoConstante] IN ('Numero', 'Porcentaje')\r\n    AND (\r\n        [TipoConstante] <> 'Porcentaje'\r\n        OR [ValorConstante] <= 999.99\r\n    )\r\n)");
                         });
                 });
 
@@ -1387,11 +1387,11 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.ToTable("KPIsSujetosMedicion", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_KPIsSujetosMedicion_PerfilPeso", "(\n    ([PerfilComponenteId] IS NULL\n     AND [PesoPct] IS NULL)\n    OR\n    ([PerfilComponenteId] IS NOT NULL\n     AND [PesoPct] > 0\n     AND [PesoPct] <= 100)\n)");
+                            t.HasCheckConstraint("CK_KPIsSujetosMedicion_PerfilPeso", "(\r\n    ([PerfilComponenteId] IS NULL\r\n     AND [PesoPct] IS NULL)\r\n    OR\r\n    ([PerfilComponenteId] IS NOT NULL\r\n     AND [PesoPct] > 0\r\n     AND [PesoPct] <= 100)\r\n)");
 
-                            t.HasCheckConstraint("CK_KPIsSujetosMedicion_Tipo", "(\n    ([TipoSujeto] = 'Area'\n     AND [AreaId] IS NOT NULL\n     AND [EmpleadoId] IS NULL)\n    OR\n    ([TipoSujeto] = 'Empleado'\n     AND [AreaId] IS NULL\n     AND [EmpleadoId] IS NOT NULL)\n)");
+                            t.HasCheckConstraint("CK_KPIsSujetosMedicion_Tipo", "(\r\n    ([TipoSujeto] = 'Area'\r\n     AND [AreaId] IS NOT NULL\r\n     AND [EmpleadoId] IS NULL)\r\n    OR\r\n    ([TipoSujeto] = 'Empleado'\r\n     AND [AreaId] IS NULL\r\n     AND [EmpleadoId] IS NOT NULL)\r\n)");
 
-                            t.HasCheckConstraint("CK_KPIsSujetosMedicion_Vigencia", "[VigenciaHasta] IS NULL\nOR [VigenciaHasta] >= [VigenciaDesde]");
+                            t.HasCheckConstraint("CK_KPIsSujetosMedicion_Vigencia", "[VigenciaHasta] IS NULL\r\nOR [VigenciaHasta] >= [VigenciaDesde]");
                         });
                 });
 
@@ -1569,7 +1569,7 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.ToTable("EvaluacionesKPIs", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_EvaluacionesKPIs_Sujeto", "(\n    ([TipoSujeto] = 'Area'\n    AND [AreaId] IS NOT NULL\n    AND [EmpleadoId] IS NULL)\n    OR\n    ([TipoSujeto] = 'Empleado'\n    AND [EmpleadoId] IS NOT NULL\n    AND [AreaId] IS NULL)\n)");
+                            t.HasCheckConstraint("CK_EvaluacionesKPIs_Sujeto", "(\r\n    ([TipoSujeto] = 'Area'\r\n    AND [AreaId] IS NOT NULL\r\n    AND [EmpleadoId] IS NULL)\r\n    OR\r\n    ([TipoSujeto] = 'Empleado'\r\n    AND [EmpleadoId] IS NOT NULL\r\n    AND [AreaId] IS NULL)\r\n)");
                         });
 
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
@@ -1624,6 +1624,9 @@ namespace GestionKPIs.Web.Data.Migrations
                     b.Property<int>("Anio")
                         .HasColumnType("int");
 
+                    b.Property<int>("EsquemaEvaluacionId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Estado")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -1661,6 +1664,8 @@ namespace GestionKPIs.Web.Data.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("PeriodoId");
+
+                    b.HasIndex("EsquemaEvaluacionId");
 
                     b.HasIndex("Periodicidad", "Anio", "NumeroPeriodo")
                         .IsUnique();
@@ -2156,7 +2161,7 @@ namespace GestionKPIs.Web.Data.Migrations
 
                     b.ToTable("UsuariosAlcances", "kpi", t =>
                         {
-                            t.HasCheckConstraint("CK_UsuariosAlcances_Nivel", "(\n    ([Nivel] = 'Direccion'\n     AND [AreaId] IS NULL)\n    OR\n    ([Nivel] = 'Area'\n     AND [AreaId] IS NOT NULL)\n)");
+                            t.HasCheckConstraint("CK_UsuariosAlcances_Nivel", "(\r\n    ([Nivel] = 'Direccion'\r\n     AND [AreaId] IS NULL)\r\n    OR\r\n    ([Nivel] = 'Area'\r\n     AND [AreaId] IS NOT NULL)\r\n)");
                         });
                 });
 
@@ -2663,6 +2668,17 @@ namespace GestionKPIs.Web.Data.Migrations
                     b.Navigation("FormulaVariable");
 
                     b.Navigation("UsuarioRegistro");
+                });
+
+            modelBuilder.Entity("GestionKPIs.Web.Models.Operacion.Periodo", b =>
+                {
+                    b.HasOne("GestionKPIs.Web.Models.Evaluacion.EsquemaEvaluacion", "EsquemaEvaluacion")
+                        .WithMany()
+                        .HasForeignKey("EsquemaEvaluacionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("EsquemaEvaluacion");
                 });
 
             modelBuilder.Entity("GestionKPIs.Web.Models.Operacion.Revision", b =>
