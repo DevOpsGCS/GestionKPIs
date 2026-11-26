@@ -1,8 +1,12 @@
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Http.Features;
-using GestionKPIs.Web.Data;
-using Microsoft.EntityFrameworkCore;
+﻿using GestionKPIs.Web.Data;
 using GestionKPIs.Web.Security;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Identity.Web;
+
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString =
@@ -24,10 +28,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     )
 );
 
-// Add services to the container.
-// La asignación masiva de KPI por área puede enviar miles de valores de formulario
-// (KPI x perfiles x campos de configuración). El límite predeterminado de ASP.NET
-// Core es 1,024 valores, por lo que se amplía de forma controlada para este flujo.
+// La asignación masiva de KPI por área puede enviar miles de valores.
 builder.Services.Configure<FormOptions>(options =>
 {
     options.ValueCountLimit = 10000;
@@ -35,56 +36,140 @@ builder.Services.Configure<FormOptions>(options =>
 
 builder.Services.AddControllersWithViews(options =>
 {
-    // Margen adicional para colecciones grandes de KPI/pesos durante el model binding.
     options.MaxModelBindingCollectionSize = 5000;
 });
 
-// ======================================================
-// AUTENTICACIÓN TEMPORAL PARA DESARROLLO / SIMULACIÓN
-// ======================================================
-// S2 aún no usa Microsoft Entra ID. Este esquema temporal existe para que
-// Forbid() pueda responder HTTP 403 correctamente durante las pruebas de
-// permisos y alcance. S3 lo sustituirá por la autenticación real de Entra ID.
-const string temporaryAuthScheme = "DevelopmentSimulation";
+builder.Services.AddHttpContextAccessor();
 
-builder.Services
-    .AddAuthentication(options =>
-    {
-        options.DefaultAuthenticateScheme = temporaryAuthScheme;
-        options.DefaultChallengeScheme = temporaryAuthScheme;
-        options.DefaultForbidScheme = temporaryAuthScheme;
-    })
-    .AddCookie(temporaryAuthScheme, options =>
-    {
-        options.Events.OnRedirectToLogin = context =>
-        {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            return Task.CompletedTask;
-        };
+// ======================================================
+// S3 - AUTENTICACIÓN
+// ======================================================
+// Development = conserva la simulación actual.
+// Entra       = Microsoft Entra ID real.
+var configuredAuthenticationMode =
+    builder.Configuration["Authentication:Mode"]?
+        .Trim();
 
-        options.Events.OnRedirectToAccessDenied = context =>
+var authenticationMode =
+    !string.IsNullOrWhiteSpace(configuredAuthenticationMode)
+        ? configuredAuthenticationMode
+        : builder.Environment.IsDevelopment()
+            ? "Development"
+            : "Entra";
+
+if (!builder.Environment.IsDevelopment() &&
+    authenticationMode.Equals(
+        "Development",
+        StringComparison.OrdinalIgnoreCase))
+{
+    throw new InvalidOperationException(
+        "Authentication:Mode=Development no está permitido fuera del entorno Development.");
+}
+
+var useEntra =
+    authenticationMode.Equals(
+        "Entra",
+        StringComparison.OrdinalIgnoreCase);
+
+if (useEntra)
+{
+    builder.Services
+        .AddAuthentication(OpenIdConnectDefaults.AuthenticationScheme)
+        .AddMicrosoftIdentityWebApp(
+            builder.Configuration.GetSection("AzureAd"));
+
+    // Microsoft.Identity.Web utiliza una cookie interna para la sesión.
+    // Estandarizamos el acceso denegado hacia la pantalla propia del sistema.
+    builder.Services.Configure<CookieAuthenticationOptions>(
+        CookieAuthenticationDefaults.AuthenticationScheme,
+        options =>
         {
-            context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            return Task.CompletedTask;
-        };
+            options.AccessDeniedPath = "/AccessDenied";
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SecurePolicy =
+                CookieSecurePolicy.Always;
+            options.Cookie.SameSite =
+                SameSiteMode.Lax;
+            options.SlidingExpiration = true;
+        });
+
+    // S3.2: valida/vincula la identidad Entra contra kpi.Usuarios
+    // antes de ejecutar la autorización funcional.
+    builder.Services.AddScoped<EntraUserAccessMiddleware>();
+
+    // En modo Entra toda la aplicación exige autenticación.
+    // Los permisos funcionales siguen siendo controlados por
+    // PermissionService y la matriz de kpi.RolesPermisos.
+    builder.Services.AddAuthorization(options =>
+    {
+        options.FallbackPolicy =
+            new AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser()
+                .Build();
     });
 
-// ======================================================
-// SEGURIDAD / USUARIO ACTUAL
-// ======================================================
-
-if (builder.Environment.IsDevelopment())
-{
     builder.Services.AddScoped<
         ICurrentUserService,
-        DevelopmentCurrentUserService>();
+        EntraCurrentUserService>();
 }
 else
 {
-    builder.Services.AddScoped<
-        ICurrentUserService,
-        UnconfiguredCurrentUserService>();
+    // ==================================================
+    // DESARROLLO / SIMULACIÓN EXISTENTE
+    // ==================================================
+    const string temporaryAuthScheme =
+        "DevelopmentSimulation";
+
+    builder.Services
+        .AddAuthentication(options =>
+        {
+            options.DefaultAuthenticateScheme =
+                temporaryAuthScheme;
+
+            options.DefaultChallengeScheme =
+                temporaryAuthScheme;
+
+            options.DefaultForbidScheme =
+                temporaryAuthScheme;
+        })
+        .AddCookie(temporaryAuthScheme, options =>
+        {
+            options.Events.OnRedirectToLogin = context =>
+            {
+                context.Response.StatusCode =
+                    StatusCodes.Status401Unauthorized;
+
+                return Task.CompletedTask;
+            };
+
+            options.Events.OnRedirectToAccessDenied = context =>
+            {
+                context.Response.StatusCode =
+                    StatusCodes.Status403Forbidden;
+
+                return Task.CompletedTask;
+            };
+        });
+
+    builder.Services.AddAuthorization();
+
+    if (builder.Environment.IsDevelopment())
+    {
+        builder.Services.AddScoped<
+            ICurrentUserService,
+            DevelopmentCurrentUserService>();
+    }
+    else
+    {
+        builder.Services.AddScoped<
+            ICurrentUserService,
+            UnconfiguredCurrentUserService>();
+    }
 }
+
+// ======================================================
+// SEGURIDAD / AUTORIZACIÓN DE NEGOCIO
+// ======================================================
 
 builder.Services.AddScoped<
     IPermissionService,
@@ -102,29 +187,34 @@ builder.Services.AddMemoryCache();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
 app.UseHttpsRedirection();
 
-app.UseStatusCodePagesWithReExecute("/AccessDenied", "?statusCode={0}");
+app.UseStatusCodePagesWithReExecute(
+    "/AccessDenied",
+    "?statusCode={0}");
 
 app.UseRouting();
 
 app.UseAuthentication();
+
+if (useEntra)
+{
+    app.UseMiddleware<EntraUserAccessMiddleware>();
+}
+
 app.UseAuthorization();
 
 app.MapStaticAssets();
 
 app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
+        name: "default",
+        pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
-
 
 app.Run();

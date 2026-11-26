@@ -114,12 +114,60 @@
 
                     </div>
 
+                    <div class="dropdown">
 
-                    <!-- Avatar -->
-                    <div class="app-user-avatar"
-                         title="@displayName">
+                        <button class="app-user-avatar border-0"
+                                type="button"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                                title="@displayName"
+                                style="cursor:pointer;">
 
-                        @userInitial
+                            @userInitial
+
+                        </button>
+
+                        <div class="dropdown-menu dropdown-menu-end shadow-sm p-2"
+                            style="min-width: 220px;">
+
+                            <div class="px-2 py-2">
+
+                                <div class="fw-semibold small">
+                                    @displayName
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(
+                                    CurrentUserService.Email))
+                                {
+                                    <div class="text-muted small text-truncate"
+                                        style="max-width: 190px;">
+
+                                        @CurrentUserService.Email
+
+                                    </div>
+                                }
+
+                            </div>
+
+                            <hr class="dropdown-divider" />
+
+                            <form asp-controller="Account"
+                                asp-action="Logout"
+                                method="post"
+                                class="m-0">
+
+                                <button type="submit"
+                                        class="dropdown-item text-danger d-flex align-items-center gap-2 rounded">
+
+                                    <i class="bi bi-box-arrow-right"></i>
+
+                                    <span>Cerrar sesión</span>
+
+                                </button>
+
+                            </form>
+
+                        </div>
 
                     </div>
 

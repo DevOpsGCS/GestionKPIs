@@ -1,0 +1,17 @@
+﻿@* S3.3 - Botón seguro de cierre de sesión.
+   Insertar este partial en el encabezado o menú de usuario del _Layout. *@
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <form asp-controller="Account"
+          asp-action="Logout"
+          method="post"
+          class="d-inline">
+        <button type="submit"
+                class="btn btn-outline-secondary btn-sm"
+                title="Cerrar sesión">
+            <i class="bi bi-box-arrow-right me-1"></i>
+            Cerrar sesión
+        </button>
+    </form>
+}

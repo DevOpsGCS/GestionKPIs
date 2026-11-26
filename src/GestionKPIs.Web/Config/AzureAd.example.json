@@ -1,0 +1,19 @@
+{
+  "Authentication": {
+    "Mode": "Development"
+  },
+
+  "AzureAd": {
+    "Instance": "https://login.microsoftonline.com/",
+    "TenantId": "REEMPLAZAR_CON_DIRECTORY_TENANT_ID",
+    "ClientId": "REEMPLAZAR_CON_APPLICATION_CLIENT_ID",
+    "CallbackPath": "/signin-oidc",
+    "SignedOutCallbackPath": "/signout-callback-oidc"
+  },
+
+  "DevelopmentSecurity": {
+    "Mode": "Administrator",
+    "SimulatedEmail": "evaluador.talento@localhost",
+    "SimulatedDisplayName": "Evaluador Talento Humano"
+  }
+}
