@@ -1,4 +1,5 @@
 ﻿using GestionKPIs.Web.Data;
+using GestionKPIs.Web.Services.Auditoria;
 using Microsoft.EntityFrameworkCore;
 
 namespace GestionKPIs.Web.Security;
@@ -22,17 +23,23 @@ public sealed class EntraUserAccessMiddleware : IMiddleware
     private static readonly TimeSpan UltimoAccesoIntervalo =
         TimeSpan.FromMinutes(30);
 
+    private const string AuditSessionCookie =
+        "GestionKPIs.AuditSession";
+
     private readonly ApplicationDbContext _context;
     private readonly ICurrentUserService _currentUser;
+    private readonly IAuditoriaService _auditoria;
     private readonly ILogger<EntraUserAccessMiddleware> _logger;
 
     public EntraUserAccessMiddleware(
         ApplicationDbContext context,
         ICurrentUserService currentUser,
+        IAuditoriaService auditoria,
         ILogger<EntraUserAccessMiddleware> logger)
     {
         _context = context;
         _currentUser = currentUser;
+        _auditoria = auditoria;
         _logger = logger;
     }
 
@@ -96,6 +103,12 @@ public sealed class EntraUserAccessMiddleware : IMiddleware
 
             context.Items["GestionKPIs.UsuarioId"] =
                 usuario.UsuarioId;
+
+            await RegistrarLoginSiNecesarioAsync(
+                context,
+                usuario.UsuarioId,
+                usuario.Correo,
+                context.RequestAborted);
 
             await next(context);
             return;
@@ -239,7 +252,53 @@ public sealed class EntraUserAccessMiddleware : IMiddleware
         context.Items["GestionKPIs.UsuarioId"] =
             usuario.UsuarioId;
 
+        await RegistrarLoginSiNecesarioAsync(
+            context,
+            usuario.UsuarioId,
+            usuario.Correo,
+            context.RequestAborted);
+
         await next(context);
+    }
+
+    private async Task RegistrarLoginSiNecesarioAsync(
+        HttpContext context,
+        int usuarioId,
+        string correo,
+        CancellationToken cancellationToken)
+    {
+        if (context.Request.Cookies.ContainsKey(
+                AuditSessionCookie))
+        {
+            return;
+        }
+
+        context.Items["GestionKPIs.UsuarioId"] =
+            usuarioId;
+
+        await _auditoria.RegistrarAsync(
+            modulo: "SEGURIDAD",
+            accion: AuditoriaAcciones.Login,
+            entidad: "Sesion",
+            entidadId: usuarioId.ToString(),
+            datosNuevos: new
+            {
+                Correo = correo
+            },
+            detalle: "Inicio de sesión mediante Microsoft Entra ID.",
+            origen: "ENTRA",
+            cancellationToken: cancellationToken);
+
+        context.Response.Cookies.Append(
+            AuditSessionCookie,
+            "1",
+            new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = true,
+                SameSite = SameSiteMode.Lax,
+                IsEssential = true
+            });
     }
 
     private async Task RegistrarUltimoAccesoAsync(

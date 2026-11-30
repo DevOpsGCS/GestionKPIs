@@ -1,0 +1,297 @@
+﻿@model GestionKPIs.Web.Models.ViewModels.Auditoria.AuditoriaIndexViewModel
+
+@{
+    ViewData["Title"] = "Auditoría";
+
+    string BadgeAccion(string accion)
+    {
+        return accion switch
+        {
+            "CREAR" or "APROBAR" or "RESTAURAR" => "text-bg-success",
+            "INACTIVAR" or "ELIMINAR_EVIDENCIA" => "text-bg-danger",
+            "DEVOLVER" => "text-bg-warning",
+            "LOGIN" or "LOGOUT" => "text-bg-secondary",
+            "ENVIAR_REVISION" or "ASIGNAR" or "ASIGNAR_META" => "text-bg-primary",
+            _ => "text-bg-light"
+        };
+    }
+}
+
+<div class="container-fluid px-4 py-3">
+
+    <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+        <div>
+            <div class="text-muted small mb-1">Seguridad</div>
+            <h1 class="h3 fw-bold mb-1">Auditoría</h1>
+            <p class="text-muted mb-0">
+                Consulta de accesos, cambios y eventos funcionales registrados por el sistema.
+            </p>
+        </div>
+
+        <div class="text-muted small pt-2">
+            @Model.Total evento(s)
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+
+            <form method="get"
+                  asp-controller="Auditoria"
+                  asp-action="Index">
+
+                <div class="row g-3">
+
+                    <div class="col-12 col-xl-4">
+                        <label class="form-label small fw-semibold">
+                            Buscar
+                        </label>
+                        <input type="text"
+                               name="q"
+                               value="@Model.Q"
+                               class="form-control"
+                               placeholder="Usuario, correo, módulo, acción, recurso o referencia..." />
+                    </div>
+
+                    <div class="col-6 col-md-3 col-xl-2">
+                        <label class="form-label small fw-semibold">
+                            Tipo
+                        </label>
+                        <select name="tipo" class="form-select">
+                            <option value="">Todos</option>
+                            <option value="SEGURIDAD" selected="@(Model.Tipo == "SEGURIDAD")">
+                                Seguridad
+                            </option>
+                            <option value="FUNCIONAL" selected="@(Model.Tipo == "FUNCIONAL")">
+                                Funcional
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="col-6 col-md-3 col-xl-2">
+                        <label class="form-label small fw-semibold">
+                            Módulo
+                        </label>
+                        <select name="modulo" class="form-select">
+                            <option value="">Todos</option>
+                            @foreach (var item in Model.Modulos)
+                            {
+                                <option value="@item"
+                                        selected="@(Model.Modulo == item)">
+                                    @item
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-6 col-md-3 col-xl-2">
+                        <label class="form-label small fw-semibold">
+                            Acción
+                        </label>
+                        <select name="accion" class="form-select">
+                            <option value="">Todas</option>
+                            @foreach (var item in Model.Acciones)
+                            {
+                                <option value="@item"
+                                        selected="@(Model.Accion == item)">
+                                    @item
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-6 col-md-3 col-xl-2">
+                        <label class="form-label small fw-semibold">
+                            Usuario
+                        </label>
+                        <select name="usuarioId" class="form-select">
+                            <option value="">Todos</option>
+                            @foreach (var item in Model.Usuarios)
+                            {
+                                <option value="@item.UsuarioId"
+                                        selected="@(Model.UsuarioId == item.UsuarioId)">
+                                    @item.Texto
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-6 col-md-3 col-xl-2">
+                        <label class="form-label small fw-semibold">
+                            Fecha desde
+                        </label>
+                        <input type="date"
+                               name="fechaDesde"
+                               value="@(Model.FechaDesde?.ToString("yyyy-MM-dd"))"
+                               class="form-control" />
+                    </div>
+
+                    <div class="col-6 col-md-3 col-xl-2">
+                        <label class="form-label small fw-semibold">
+                            Fecha hasta
+                        </label>
+                        <input type="date"
+                               name="fechaHasta"
+                               value="@(Model.FechaHasta?.ToString("yyyy-MM-dd"))"
+                               class="form-control" />
+                    </div>
+
+                    <div class="col-12 col-xl-8 d-flex align-items-end justify-content-end gap-2">
+                        <a asp-controller="Auditoria"
+                           asp-action="Index"
+                           class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle me-1"></i>
+                            Limpiar
+                        </a>
+
+                        <button type="submit"
+                                class="btn btn-primary px-4">
+                            <i class="bi bi-search me-1"></i>
+                            Buscar
+                        </button>
+                    </div>
+
+                </div>
+            </form>
+
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Fecha / hora</th>
+                        <th>Usuario</th>
+                        <th>Tipo</th>
+                        <th>Módulo</th>
+                        <th>Acción</th>
+                        <th>Recurso</th>
+                        <th>Referencia</th>
+                        <th>Origen</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                @if (Model.Filas.Count == 0)
+                {
+                    <tr>
+                        <td colspan="9"
+                            class="text-center text-muted py-5">
+                            No se encontraron eventos con los filtros seleccionados.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.Filas)
+                    {
+                        <tr>
+                            <td class="text-nowrap">
+                                <div class="fw-semibold">
+                                    @item.FechaElSalvador.ToString("dd/MM/yyyy")
+                                </div>
+                                <div class="text-muted small">
+                                    @item.FechaElSalvador.ToString("hh:mm:ss tt")
+                                </div>
+                            </td>
+
+                            <td style="min-width:220px;">
+                                <div class="fw-semibold">
+                                    @(item.Usuario ?? "Sistema")
+                                </div>
+                                <div class="text-muted small">
+                                    @(item.Correo ?? "—")
+                                </div>
+                            </td>
+
+                            <td>
+                                <span class="badge rounded-pill @(item.Tipo == "Seguridad" ? "text-bg-primary" : "text-bg-success")">
+                                    @item.Tipo
+                                </span>
+                            </td>
+
+                            <td>@item.Modulo</td>
+
+                            <td>
+                                <span class="badge rounded-pill @BadgeAccion(item.Accion)">
+                                    @item.Accion
+                                </span>
+                            </td>
+
+                            <td>@item.Entidad</td>
+
+                            <td>
+                                <span class="font-monospace small">
+                                    @(item.EntidadId ?? "—")
+                                </span>
+                            </td>
+
+                            <td>@item.Origen</td>
+
+                            <td class="text-end">
+                                <a asp-controller="Auditoria"
+                                   asp-action="Details"
+                                   asp-route-id="@item.AuditoriaEventoId"
+                                   class="app-action-btn app-action-view"
+                                   title="Ver detalle"
+                                   aria-label="Ver detalle">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+                </tbody>
+            </table>
+
+        </div>
+
+        @if (Model.TotalPaginas > 1)
+        {
+            <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+                <div class="text-muted small">
+                    Página @Model.Page de @Model.TotalPaginas
+                </div>
+
+                <div class="d-flex gap-1">
+                    @if (Model.Page > 1)
+                    {
+                        <a class="btn btn-outline-secondary btn-sm"
+                           asp-action="Index"
+                           asp-route-page="@(Model.Page - 1)"
+                           asp-route-q="@Model.Q"
+                           asp-route-tipo="@Model.Tipo"
+                           asp-route-modulo="@Model.Modulo"
+                           asp-route-accion="@Model.Accion"
+                           asp-route-usuarioId="@Model.UsuarioId"
+                           asp-route-fechaDesde="@(Model.FechaDesde?.ToString("yyyy-MM-dd"))"
+                           asp-route-fechaHasta="@(Model.FechaHasta?.ToString("yyyy-MM-dd"))">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    }
+
+                    @if (Model.Page < Model.TotalPaginas)
+                    {
+                        <a class="btn btn-outline-secondary btn-sm"
+                           asp-action="Index"
+                           asp-route-page="@(Model.Page + 1)"
+                           asp-route-q="@Model.Q"
+                           asp-route-tipo="@Model.Tipo"
+                           asp-route-modulo="@Model.Modulo"
+                           asp-route-accion="@Model.Accion"
+                           asp-route-usuarioId="@Model.UsuarioId"
+                           asp-route-fechaDesde="@(Model.FechaDesde?.ToString("yyyy-MM-dd"))"
+                           asp-route-fechaHasta="@(Model.FechaHasta?.ToString("yyyy-MM-dd"))">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+</div>

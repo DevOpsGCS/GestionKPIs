@@ -1,0 +1,132 @@
+﻿@model GestionKPIs.Web.Models.ViewModels.Auditoria.AuditoriaDetalleViewModel
+
+@{
+    ViewData["Title"] = "Detalle de auditoría";
+}
+
+<div class="container-fluid px-4 py-3">
+
+    <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+        <div>
+            <div class="text-muted small mb-1">Seguridad / Auditoría</div>
+            <h1 class="h3 fw-bold mb-1">Detalle del evento</h1>
+            <p class="text-muted mb-0">
+                Evento #@Model.AuditoriaEventoId
+            </p>
+        </div>
+
+        <a asp-controller="Auditoria"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>
+            Volver
+        </a>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+
+            <div class="row g-3">
+
+                <div class="col-md-3">
+                    <div class="text-muted small">Fecha / hora</div>
+                    <div class="fw-semibold">
+                        @Model.FechaElSalvador.ToString("dd/MM/yyyy hh:mm:ss tt")
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="text-muted small">Usuario</div>
+                    <div class="fw-semibold">
+                        @(Model.Usuario ?? "Sistema")
+                    </div>
+                    <div class="small text-muted">
+                        @(Model.Correo ?? "—")
+                    </div>
+                </div>
+
+                <div class="col-md-2">
+                    <div class="text-muted small">Tipo</div>
+                    <div>@Model.Tipo</div>
+                </div>
+
+                <div class="col-md-2">
+                    <div class="text-muted small">Módulo</div>
+                    <div>@Model.Modulo</div>
+                </div>
+
+                <div class="col-md-2">
+                    <div class="text-muted small">Acción</div>
+                    <div class="fw-semibold">@Model.Accion</div>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="text-muted small">Recurso</div>
+                    <div>@Model.Entidad</div>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="text-muted small">Referencia</div>
+                    <div class="font-monospace">
+                        @(Model.EntidadId ?? "—")
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="text-muted small">Origen</div>
+                    <div>@Model.Origen</div>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="text-muted small">Trace ID</div>
+                    <div class="font-monospace small text-break">
+                        @Model.TraceId
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <div class="row g-3">
+
+        <div class="col-xl-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white fw-semibold">
+                    Datos anteriores
+                </div>
+                <div class="card-body">
+                    <pre class="mb-0 p-3 rounded bg-light border"
+                         style="white-space:pre-wrap; max-height:420px; overflow:auto;">@(Model.DatosAnterioresFormateados ?? "Sin datos anteriores.")</pre>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white fw-semibold">
+                    Datos nuevos
+                </div>
+                <div class="card-body">
+                    <pre class="mb-0 p-3 rounded bg-light border"
+                         style="white-space:pre-wrap; max-height:420px; overflow:auto;">@(Model.DatosNuevosFormateados ?? "Sin datos nuevos.")</pre>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-semibold">
+                    Detalle / cambios detectados
+                </div>
+                <div class="card-body">
+                    <pre class="mb-0 p-3 rounded bg-light border"
+                         style="white-space:pre-wrap; max-height:420px; overflow:auto;">@(Model.DetalleFormateado ?? "Sin detalle adicional.")</pre>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>

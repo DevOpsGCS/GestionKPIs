@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authentication;
+﻿using GestionKPIs.Web.Services.Auditoria;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
@@ -12,15 +13,21 @@ namespace GestionKPIs.Web.Controllers;
 [Route("Account")]
 public sealed class AccountController : Controller
 {
+    private const string AuditSessionCookie =
+        "GestionKPIs.AuditSession";
+
     private readonly IConfiguration _configuration;
     private readonly IWebHostEnvironment _environment;
+    private readonly IAuditoriaService _auditoria;
 
     public AccountController(
         IConfiguration configuration,
-        IWebHostEnvironment environment)
+        IWebHostEnvironment environment,
+        IAuditoriaService auditoria)
     {
         _configuration = configuration;
         _environment = environment;
+        _auditoria = auditoria;
     }
 
     /// <summary>
@@ -33,8 +40,20 @@ public sealed class AccountController : Controller
     [Authorize]
     [HttpPost("Logout")]
     [ValidateAntiForgeryToken]
-    public IActionResult Logout()
+    public async Task<IActionResult> Logout(
+        CancellationToken cancellationToken)
     {
+        await _auditoria.RegistrarAsync(
+            modulo: "SEGURIDAD",
+            accion: AuditoriaAcciones.Logout,
+            entidad: "Sesion",
+            entidadId: User.Identity?.Name,
+            detalle: "Cierre de sesión solicitado por el usuario.",
+            origen: "ENTRA",
+            cancellationToken: cancellationToken);
+
+        Response.Cookies.Delete(
+            AuditSessionCookie);
         var mode =
             (_configuration["Authentication:Mode"] ?? string.Empty)
                 .Trim();

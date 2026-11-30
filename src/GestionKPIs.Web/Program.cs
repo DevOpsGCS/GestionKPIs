@@ -15,7 +15,14 @@ var connectionString =
         "No se encontró la cadena de conexión GestionKPIs."
     );
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
+builder.Services.AddScoped<
+    GestionKPIs.Web.Security.SeguridadAuditoriaSaveChangesInterceptor>();
+
+builder.Services.AddScoped<
+    GestionKPIs.Web.Security.FuncionalAuditoriaSaveChangesInterceptor>();
+
+builder.Services.AddDbContext<ApplicationDbContext>((serviceProvider, options) =>
+{
     options.UseSqlServer(
         connectionString,
         sqlOptions =>
@@ -24,9 +31,14 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
                 "__EFMigrationsHistory",
                 "kpi"
             );
-        }
-    )
-);
+        });
+
+    options.AddInterceptors(
+        serviceProvider.GetRequiredService<
+            GestionKPIs.Web.Security.SeguridadAuditoriaSaveChangesInterceptor>(),
+        serviceProvider.GetRequiredService<
+            GestionKPIs.Web.Security.FuncionalAuditoriaSaveChangesInterceptor>());
+});
 
 // La asignación masiva de KPI por área puede enviar miles de valores.
 builder.Services.Configure<FormOptions>(options =>
@@ -178,6 +190,10 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IUserScopeService,
     UserScopeService>();
+
+builder.Services.AddScoped<
+    GestionKPIs.Web.Services.Auditoria.IAuditoriaService,
+    GestionKPIs.Web.Services.Auditoria.AuditoriaService>();
 
 builder.Services.AddScoped<
     GestionKPIs.Web.Services.Empleados.IEmpleadoCargaMasivaService,

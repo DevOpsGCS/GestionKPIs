@@ -95,9 +95,13 @@
     var puedeVerUsuarios =
         await PermissionService.HasPermissionAsync(
             PermissionCodes.Usuario.Listar);
+    
+    var puedeVerAuditoria =
+        await PermissionService.HasPermissionAsync(
+            PermissionCodes.Auditoria.Ver);
 
     var puedeVerSeguridad =
-        puedeVerRoles || puedeVerUsuarios;
+        puedeVerRoles || puedeVerUsuarios || puedeVerAuditoria;
 
     var catalogosActivo =
         path.StartsWith("/gerencias") ||
@@ -122,7 +126,8 @@
 
     var seguridadActivo =
         path.StartsWith("/roles") ||
-        path.StartsWith("/usuarios");
+        path.StartsWith("/usuarios") ||
+        path.StartsWith("/auditoria");
 
     var resultadosActivo =
         path.StartsWith("/resultados") ||
@@ -656,6 +661,14 @@
                     {
                         <a asp-controller="Usuarios" asp-action="Index" class="app-nav-link app-nav-sublink @(path.StartsWith("/usuarios") ? "active" : string.Empty)">
                             <span>Usuarios</span>
+                        </a>
+                    }
+                    @if (puedeVerAuditoria)
+                    {
+                        <a asp-controller="Auditoria"
+                        asp-action="Index"
+                        class="app-nav-link app-nav-sublink @(path.StartsWith("/auditoria") ? "active" : string.Empty)">
+                            <span>Auditoría</span>
                         </a>
                     }
                 </div>
