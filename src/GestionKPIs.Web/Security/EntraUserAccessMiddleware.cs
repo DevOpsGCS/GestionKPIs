@@ -340,7 +340,9 @@ public sealed class EntraUserAccessMiddleware : IMiddleware
         HttpContext context,
         string reason)
     {
+        // PathBase: la aplicación puede publicarse bajo una ruta (p. ej. /kpis).
         var destino =
+            context.Request.PathBase +
             "/AccessDenied?reason=" +
             Uri.EscapeDataString(reason);
 

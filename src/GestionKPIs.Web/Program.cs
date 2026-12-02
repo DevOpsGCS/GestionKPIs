@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Identity.Web;
 
@@ -201,7 +202,46 @@ builder.Services.AddScoped<
 
 builder.Services.AddMemoryCache();
 
+// Avisos de altas, cambios de nombre y bajas de empleados a la Evaluación de Desempeño Actitudinal
+// (Actitudinal:Url y Actitudinal:Clave; sin ellos no se avisa nada).
+builder.Services.AddHttpClient<
+    GestionKPIs.Web.Services.Actitudinal.IAvisoActitudinalService,
+    GestionKPIs.Web.Services.Actitudinal.AvisoActitudinalService>(
+        client => client.Timeout = TimeSpan.FromSeconds(10));
+
 var app = builder.Build();
+
+// ======================================================
+// PUBLICACIÓN DETRÁS DE UN PROXY (Caddy en producción)
+// ======================================================
+// Proxy:Habilitado=true → el esquema (https) y la IP real llegan en
+// X-Forwarded-Proto / X-Forwarded-For. Sin esto, Entra ID recibiría
+// una dirección de regreso http:// y el inicio de sesión fallaría.
+// Solo debe activarse cuando la aplicación no está expuesta directamente.
+if (builder.Configuration.GetValue<bool>("Proxy:Habilitado"))
+{
+    var opcionesProxy = new ForwardedHeadersOptions
+    {
+        ForwardedHeaders =
+            ForwardedHeaders.XForwardedFor |
+            ForwardedHeaders.XForwardedProto
+    };
+
+    opcionesProxy.KnownIPNetworks.Clear();
+    opcionesProxy.KnownProxies.Clear();
+
+    app.UseForwardedHeaders(opcionesProxy);
+}
+
+// RutaBase (p. ej. /kpis): la aplicación se publica bajo esa ruta del
+// dominio. La dirección de regreso de Entra queda en
+// https://<dominio><RutaBase>/signin-oidc.
+var rutaBase = builder.Configuration["RutaBase"];
+
+if (!string.IsNullOrWhiteSpace(rutaBase))
+{
+    app.UsePathBase(rutaBase);
+}
 
 if (!app.Environment.IsDevelopment())
 {

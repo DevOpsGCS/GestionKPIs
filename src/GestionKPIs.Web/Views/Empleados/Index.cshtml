@@ -30,6 +30,15 @@
                 Descargar plantilla
             </a>
 
+            <form asp-action="SincronizarActitudinal" method="post" class="d-inline">
+                <button type="submit"
+                        class="btn app-btn-outline"
+                        title="Reenvía todos los empleados (altas, nombres y bajas) a la Evaluación de Desempeño Actitudinal">
+                    <i class="bi bi-arrow-repeat me-1"></i>
+                    Sincronizar con Evaluación Actitudinal
+                </button>
+            </form>
+
             <a asp-action="CargaMasiva"
                class="btn app-btn-outline">
                 <i class="bi bi-file-earmark-arrow-up me-1"></i>

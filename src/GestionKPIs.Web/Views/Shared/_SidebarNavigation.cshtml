@@ -994,7 +994,7 @@
             modal.show();
 
             try {
-                const response = await fetch(`/PeriodoCierreResumen/Resumen?id=${encodeURIComponent(periodoId)}`, {
+                const response = await fetch(`@Url.Content("~/")PeriodoCierreResumen/Resumen?id=${encodeURIComponent(periodoId)}`, {
                     method: "GET",
                     headers: { "X-Requested-With": "XMLHttpRequest" }
                 });
