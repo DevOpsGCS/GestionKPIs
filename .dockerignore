@@ -1,0 +1,7 @@
+# Solo entra a la imagen el código de la aplicación: nada de configuraciones locales, respaldos ni compilados.
+*
+!src/GestionKPIs.Web/**
+**/bin
+**/obj
+**/appsettings.Development.json
+**/Config/AzureAd.json
