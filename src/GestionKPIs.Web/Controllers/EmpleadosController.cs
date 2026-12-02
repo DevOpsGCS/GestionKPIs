@@ -3,6 +3,7 @@ using GestionKPIs.Web.Models.Evaluacion;
 using GestionKPIs.Web.Models.Organizacion;
 using GestionKPIs.Web.Models.ViewModels.Empleados;
 using GestionKPIs.Web.Security;
+using GestionKPIs.Web.Services.Actitudinal;
 using GestionKPIs.Web.Services.Empleados;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -17,17 +18,65 @@ public sealed class EmpleadosController : Controller
     private readonly ICurrentUserService _currentUser;
     private readonly IEmpleadoCargaMasivaService _cargaMasivaService;
     private readonly IWebHostEnvironment _environment;
+    private readonly IAvisoActitudinalService _avisoActitudinal;
+
+    private const string AvisoFallido =
+        " No se pudo avisar a la Evaluación de Desempeño Actitudinal; use \"Sincronizar con Evaluación Actitudinal\".";
 
     public EmpleadosController(
         ApplicationDbContext context,
         ICurrentUserService currentUser,
         IEmpleadoCargaMasivaService cargaMasivaService,
-        IWebHostEnvironment environment)
+        IWebHostEnvironment environment,
+        IAvisoActitudinalService avisoActitudinal)
     {
         _context = context;
         _currentUser = currentUser;
         _cargaMasivaService = cargaMasivaService;
         _environment = environment;
+        _avisoActitudinal = avisoActitudinal;
+    }
+
+    // =========================================================
+    // SINCRONIZAR CON LA EVALUACIÓN DE DESEMPEÑO ACTITUDINAL
+    // Reenvía todos los empleados (altas, nombres y bajas).
+    // =========================================================
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [PermissionAuthorize(PermissionCodes.Empleado.Editar)]
+    public async Task<IActionResult> SincronizarActitudinal(
+        CancellationToken cancellationToken = default)
+    {
+        if (!_avisoActitudinal.Configurado)
+        {
+            SetUiMessage(
+                "error",
+                "Sincronización no disponible",
+                "La conexión con la Evaluación de Desempeño Actitudinal no está configurada.");
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        var (enviados, fallidos) =
+            await _avisoActitudinal.SincronizarTodosAsync(cancellationToken);
+
+        if (fallidos > 0)
+        {
+            SetUiMessage(
+                "error",
+                "Sincronización incompleta",
+                $"Se enviaron {enviados} empleado(s); {fallidos} no se pudieron enviar. Intente nuevamente.");
+        }
+        else
+        {
+            SetUiMessage(
+                "success",
+                "Sincronización completada",
+                $"Se enviaron {enviados} empleado(s) a la Evaluación de Desempeño Actitudinal.");
+        }
+
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpGet]
@@ -327,19 +376,23 @@ public sealed class EmpleadosController : Controller
                 nameof(CargaMasiva));
         }
 
+        var (_, fallidosAviso) =
+            await _avisoActitudinal.SincronizarTodosAsync(cancellationToken);
+        var notaAviso = fallidosAviso > 0 ? AvisoFallido : string.Empty;
+
         if (resultado.RegistrosOmitidos > 0)
         {
             SetUiMessage(
                 "success",
                 "Carga procesada con observaciones",
-                $"Se guardaron {resultado.RegistrosInsertados} empleado(s). {resultado.RegistrosOmitidos} registro(s) no fueron procesados.");
+                $"Se guardaron {resultado.RegistrosInsertados} empleado(s). {resultado.RegistrosOmitidos} registro(s) no fueron procesados.{notaAviso}");
         }
         else
         {
             SetUiMessage(
                 "success",
                 "Carga masiva completada",
-                $"Se registraron {resultado.RegistrosInsertados} empleado(s) correctamente.");
+                $"Se registraron {resultado.RegistrosInsertados} empleado(s) correctamente.{notaAviso}");
         }
 
         return RedirectToAction(
@@ -424,10 +477,13 @@ public sealed class EmpleadosController : Controller
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
+            var avisado = await _avisoActitudinal.AvisarAsync(
+                empleado.Codigo, empleado.NombreCompleto, empleado.Activo, cancellationToken);
+
             SetUiMessage(
                 "success",
                 "Empleado creado",
-                $"El empleado \"{empleado.NombreCompleto}\" fue creado correctamente.");
+                $"El empleado \"{empleado.NombreCompleto}\" fue creado correctamente.{(avisado ? string.Empty : AvisoFallido)}");
 
             return RedirectToAction(nameof(Index));
         }
@@ -589,6 +645,7 @@ public sealed class EmpleadosController : Controller
                 .Property(x => x.RowVersion)
                 .OriginalValue = Convert.FromBase64String(model.RowVersion!);
 
+            var codigoAnterior = empleado.Codigo;
             empleado.Codigo = model.Codigo;
             empleado.NombreCompleto = model.NombreCompleto;
             empleado.Cargo = model.Cargo;
@@ -637,10 +694,18 @@ public sealed class EmpleadosController : Controller
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
+            var avisado = await _avisoActitudinal.AvisarAsync(
+                empleado.Codigo, empleado.NombreCompleto, empleado.Activo, cancellationToken);
+
+            // El código es lo que une a los dos sistemas: si cambia, allá llega como un empleado nuevo.
+            var notaCodigo = codigoAnterior != empleado.Codigo && _avisoActitudinal.Configurado
+                ? $" El código cambió de {codigoAnterior} a {empleado.Codigo}: en la Evaluación Actitudinal llegará como un alta nueva; avise a Talento Humano."
+                : string.Empty;
+
             SetUiMessage(
                 "success",
                 "Empleado actualizado",
-                $"El empleado \"{empleado.NombreCompleto}\" fue actualizado correctamente.");
+                $"El empleado \"{empleado.NombreCompleto}\" fue actualizado correctamente.{(avisado ? string.Empty : AvisoFallido)}{notaCodigo}");
 
             return RedirectToAction(nameof(Index));
         }
@@ -801,12 +866,16 @@ public sealed class EmpleadosController : Controller
 
             await _context.SaveChangesAsync(cancellationToken);
 
+            var avisado = await _avisoActitudinal.AvisarAsync(
+                empleado.Codigo, empleado.NombreCompleto, empleado.Activo, cancellationToken);
+            var notaAviso = avisado ? string.Empty : AvisoFallido;
+
             SetUiMessage(
                 "success",
                 empleado.Activo ? "Empleado restaurado" : "Empleado inactivado",
                 empleado.Activo
-                    ? $"El empleado \"{empleado.NombreCompleto}\" fue restaurado correctamente."
-                    : $"El empleado \"{empleado.NombreCompleto}\" fue inactivado correctamente.");
+                    ? $"El empleado \"{empleado.NombreCompleto}\" fue restaurado correctamente.{notaAviso}"
+                    : $"El empleado \"{empleado.NombreCompleto}\" fue inactivado correctamente.{notaAviso}");
         }
         catch (FormatException)
         {

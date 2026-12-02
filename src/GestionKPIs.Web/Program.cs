@@ -202,6 +202,13 @@ builder.Services.AddScoped<
 
 builder.Services.AddMemoryCache();
 
+// Avisos de altas, cambios de nombre y bajas de empleados a la Evaluación de Desempeño Actitudinal
+// (Actitudinal:Url y Actitudinal:Clave; sin ellos no se avisa nada).
+builder.Services.AddHttpClient<
+    GestionKPIs.Web.Services.Actitudinal.IAvisoActitudinalService,
+    GestionKPIs.Web.Services.Actitudinal.AvisoActitudinalService>(
+        client => client.Timeout = TimeSpan.FromSeconds(10));
+
 var app = builder.Build();
 
 // ======================================================
